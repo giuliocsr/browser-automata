@@ -4,7 +4,7 @@
 # the launcher, multi-worker orchestrator, watchdog and captcha handoff all
 # relaunch IDENTICALLY.
 #
-# Usage: ff-auto-worker.sh <xvfb|windowed|headless> [slot] [profile-dir]
+# Usage: ff-auto-worker.sh <xvfb|windowed|headless> [slot] [profile-dir] [start-url]
 #   slot        1..4 (default 1). Slot 1 keeps the historical ports/paths.
 #   profile-dir overrides the slot's clone (used by the seed-profile bootstrap).
 # Exit: 0 ok | 2 marionette never came up | 3 stealth install failed
@@ -13,6 +13,7 @@ source "$(dirname "${BASH_SOURCE[0]}")/ff-auto-env.sh"
 MODE="${1:?usage: ff-auto-worker.sh <xvfb|windowed|headless> [slot] [profile-dir]}"
 SLOT="${2:-1}"
 PROFILE_OVERRIDE="${3:-}"
+START_URL="${4:-}"
 MCTL="$FF_HOME/bin/mctl.py"
 MAR=$(slot_mar "$SLOT")
 BIDI=$(slot_bidi "$SLOT")
@@ -102,6 +103,12 @@ fi
 
 # --- window geometry (real window modes) ----------------------------------------
 [ -n "$RECT" ] && timeout 30 python3 "$MCTL" --port "$MAR" rect $RECT >/dev/null 2>&1
+
+# --- open ON the page that needs a human (CAPTCHA handoff): the projected
+# window must arrive ready-to-solve, never on a blank tab -------------------------
+if [ -n "$START_URL" ]; then
+  timeout 60 python3 "$MCTL" --port "$MAR" navigate "$START_URL" 1 >/dev/null 2>&1 || true
+fi
 
 rm -f "$MARKER"
 echo "worker w$SLOT up (mode=$MODE, marionette=$MAR, stealth=$ADDON_ID)"

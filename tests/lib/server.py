@@ -62,10 +62,18 @@ class H(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
         elif self.path.startswith("/challenge"):
-            self._html(
-                "<!DOCTYPE html><html><head><title>Just a moment...</title></head>"
-                "<body><h1>Verify you are human</h1>"
-                "<p>Checking your browser before accessing the site.</p></body></html>")
+            # interactive stand-in for a real challenge: clicking the button
+            # IS the solve; the clean page that follows lets the tripwire
+            # report "cleared" and return the worker to the hidden display
+            page = (
+                '<!DOCTYPE html><html><head><title>Just a moment...</title></head>'
+                '<body style="font-family:sans-serif;text-align:center;padding-top:10%">'
+                '<h1>Verify you are human</h1>'
+                '<p>Checking your browser before accessing the site.</p>'
+                '<button style="font-size:24px;padding:12px 24px;margin-top:20px" '
+                "onclick=\"location.href='/ok?solved=1'\">I&#x27;m not a robot</button>"
+                '</body></html>')
+            self._html(page)
         else:
             super().do_GET()
 

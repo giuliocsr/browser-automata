@@ -39,7 +39,7 @@ const DEFAULT_CFG = {
   // the launcher uses to verify the gate itself (mctl.py health).
   unlimited: [
     "google.com", "youtube.com", "github.com", "gitlab.com", "mozilla.org",
-    "example.com", "example.org", "bot.sannysoft.com",
+    "example.com", "example.org", "sannysoft.com",
     "localhost", "127.0.0.1", "mozilla.com", "firefox.com",
   ],
 };
@@ -137,14 +137,14 @@ function mergeRemote(remote) {
   save();
 }
 
-function freeze(d, reason, hours) {
+function freeze(d, reason, hours, url) {
   const st = stateFor(d);
   if (st.frozenUntil > Date.now() && st.freezeReason === reason) return; // already frozen for this
   st.frozenUntil = Date.now() + hours * 3600e3;
   st.freezeReason = reason;
   notify(d, reason);
   event(reason.startsWith("http") ? "http-block" : reason === "budget" ? "budget" : "challenge",
-        { domain: d, reason });
+        { domain: d, reason, url });
   save();
 }
 
@@ -262,7 +262,7 @@ browser.runtime.onMessage.addListener((msg) => {
   const st = stateFor(d);
   if (msg.fftrip === "challenge") {
     st.wasChallenge = true;
-    freeze(d, "challenge page", S.cfg.cooldown_challenge_hours);
+    freeze(d, "challenge page", S.cfg.cooldown_challenge_hours, msg.url);
   } else if (st.wasChallenge && st.frozenUntil > Date.now()) {
     unfreeze(d); // a human solved it (handoff flow) or it cleared on its own
   }

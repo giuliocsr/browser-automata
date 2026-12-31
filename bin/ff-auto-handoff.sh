@@ -14,8 +14,9 @@
 # if the user already tore the stack down mid-solve we must not resurrect it.
 set -u
 source "$(dirname "${BASH_SOURCE[0]}")/ff-auto-env.sh"
-DIR="${1:?usage: ff-auto-handoff.sh <to-screen|to-xvfb> [slot]}"
+DIR="${1:?usage: ff-auto-handoff.sh <to-screen|to-xvfb> [slot] [url]}"
 SLOT="${2:-1}"
+URL="${3:-}"
 MAR=$(slot_mar "$SLOT")
 
 worker_alive() { port_up "$MAR"; }
@@ -26,7 +27,8 @@ case "$DIR" in
     worker_alive || { echo "handoff: no live worker on w$SLOT — nothing to hand off"; exit 0; }
     notify "ff-auto: CAPTCHA needs you (worker $SLOT)" \
       "A challenge page came up. A Firefox window is opening on your screen — solve it once, the automation returns to hiding afterwards."
-    "$FF_HOME/bin/ff-auto-worker.sh" windowed "$SLOT" || {
+    # shellcheck disable=SC2086  # START_URL is a single token or empty
+    "$FF_HOME/bin/ff-auto-worker.sh" windowed "$SLOT" "" $URL || {
       notify "ff-auto: handoff FAILED" "worker w$SLOT relaunch on the real display failed — see $(slot_log "$SLOT")"
       exit 1; }
     notify "ff-auto: window ready" "Solve the challenge in the Firefox window. It closes itself when the page clears."

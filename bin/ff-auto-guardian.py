@@ -59,7 +59,7 @@ DEFAULT_PACING = {
     "cooldown_budget_hours": 6,
     "unlimited": [
         "google.com", "youtube.com", "github.com", "gitlab.com", "mozilla.org",
-        "example.com", "example.org", "bot.sannysoft.com",
+        "example.com", "example.org", "sannysoft.com",
         "localhost", "127.0.0.1", "mozilla.com", "firefox.com",
     ],
 }
@@ -134,7 +134,7 @@ def remember_state(state):
         old["wasChallenge"] = bool(old.get("wasChallenge") or st.get("wasChallenge"))
 
 
-def handoff(direction, slot):
+def handoff(direction, slot, url=""):
     """Spawn the worker-relaunch script for ONE slot; heavily debounced."""
     now = time.time()
     st = slot_state(slot)
@@ -162,9 +162,11 @@ def handoff(direction, slot):
         st["onscreen"] = False
         st["last_to_xvfb"] = now
     script = HERE / "ff-auto-handoff.sh"
-    log(f"handoff: {direction} slot {slot}")
-    subprocess.Popen(["bash", str(script), direction, str(slot)],
-                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    log(f"handoff: {direction} slot {slot}" + (f" url={url}" if url else ""))
+    cmd = ["bash", str(script), direction, str(slot)]
+    if url:
+        cmd.append(url)
+    subprocess.Popen(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                      start_new_session=True)
 
 
@@ -215,13 +217,18 @@ def handle_event(ev):
         notify(f"ff-auto tripwire (w{worker}): {domain or 'worker'}",
                f"{reason or etype} — domain frozen, automation backed off")
     if etype == "challenge" and domain:
-        handoff("to-screen", int(worker))
+        handoff("to-screen", int(worker), ev.get("url") or "")
     elif etype == "cleared":
         slot = ASSIGN.get(domain) or int(worker)
-        if slot_state(slot).get("onscreen"):
+        st = slot_state(slot)
+        if st.get("onscreen"):
             notify("ff-auto: challenge cleared",
                    f"{domain or 'domain'} solved — returning w{slot} to hidden display")
-        threading.Timer(8.0, lambda: handoff("to-xvfb", slot)).start()
+            # A fast human solve can beat the 60s on-screen minimum; dropping
+            # the cleared event there would strand the worker visible forever,
+            # so schedule the return for the earliest allowed moment instead.
+            wait = max(8.0, 61.0 - (time.time() - st["last_to_screen"]))
+            threading.Timer(wait, lambda: handoff("to-xvfb", slot)).start()
 
 
 class Handler(BaseHTTPRequestHandler):
