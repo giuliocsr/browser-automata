@@ -13,6 +13,22 @@ allowed-tools: Bash(ff-auto-launch.sh*), Bash(ff-auto-multi.sh*), Bash(ff-auto-s
 
 # browser-automata — operating the user's Firefox twin
 
+## The canonical loop (this is ALL you normally do)
+
+1. `ff-auto-launch.sh` — one bash command.
+2. Drive and inspect EVERYTHING through the firefox-devtools MCP
+   (navigate, snapshot, evaluate, click). No shell needed.
+3. `curl http://127.0.0.1:2827/status` when you want telemetry (one command,
+   like reading a gauge).
+4. Captcha: do nothing — the product pops ONE notification, puts the window
+   on the user's screen, and resumes the worker after the solve. You simply
+   reconnect/list pages via the MCP when it returns.
+5. `ff-auto-stop.sh` when done.
+
+Drop to shell/xdotool ONLY to debug a broken run (worker died, handoff
+misfired) — if that happens, fix the bug in the repo instead of repeating
+the workaround.
+
 A disposable Firefox worker carrying the user's REAL logged-in identity (full
 profile clone), rendered as a genuine window on a fake in-memory monitor (no
 headless tells), with full velocity telemetry and a human captcha handoff. Never launch or

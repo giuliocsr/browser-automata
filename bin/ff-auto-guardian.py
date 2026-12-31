@@ -260,8 +260,11 @@ def handle_event(ev):
         now = time.time()
         st.setdefault("challenges", []).append((now, domain))
         st["challenges"] = [(t, d) for t, d in st["challenges"] if now - t < 900]
+        # Debounce: detections seconds apart (page reloads, the same challenge
+        # re-seen after the reveal) are ONE episode, not a failed solve.
+        first = min(t for t, d in st["challenges"] if d == domain)
         repeats = sum(1 for t, d in st["challenges"] if d == domain)
-        if repeats >= 2:
+        if repeats >= 2 and now - first > 60:  # a solve was ATTEMPTED and failed
             # The challenge REPEATED after a human handoff — the signature of
             # a port-detecting challenge (4chan/Turnstile class). Escalate to
             # the clean solve window: same profile, no debug ports, no driver.
