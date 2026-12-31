@@ -53,6 +53,10 @@ CONFIG_FILE = Path.home() / ".config" / "browser-automata" / "pacing.json"
 START = time.time()
 
 DEFAULT_PACING = {
+    # OBSERVE MODE (user policy 2026-12-31): count/detect/report everything,
+    # hand captchas over, but never self-limit. "enforce": true restores
+    # self-gating (gaps, budgets, domain freezes).
+    "enforce": False,
     "min_gap_ms": 3000, "max_gap_ms": 8000, "global_gap_ms": 1500,
     "budget": 25, "window_hours": 12,
     "cooldown_http_hours": 3, "cooldown_challenge_hours": 12,
@@ -62,6 +66,21 @@ DEFAULT_PACING = {
         "example.com", "example.org", "sannysoft.com",
         "localhost", "127.0.0.1", "mozilla.com", "firefox.com",
     ],
+}
+
+# CAPTCHA PLAYBOOK — hardcoded knowledge from live trials (2026-12-31), so
+# any driving AI knows WHICH handoff a challenge needs without guessing:
+#   reveal   = automation may stay attached; project the same session windowed
+#   clean    = the challenge detects the driver's debug ports; spawn the
+#              harness-free window (ff-auto-solvewindow.sh)
+CAPTCHA_PLAYBOOK = {
+    "recaptcha-v2-checkbox": "reveal — automation tolerated (proven live)",
+    "recaptcha-v3": "reveal if a checkbox appears; usually passes silently",
+    "hcaptcha": "reveal — automation tolerated",
+    "turnstile-basic": "reveal — 'Just a moment' clearance interstitials pass with the harness attached (proven live); clearance cookie persists in the profile",
+    "turnstile-interactive": "clean — interactive Turnstile on port-paranoid sites (4chan class) detects marionette/BiDi loopback ports and loops forever; the human solves (and submits) in the harness-free window",
+    "http-403-429-wall": "reveal or clean — clearance-level; the solve persists as a cookie the driven worker inherits",
+    "unknown": "try reveal first; if the challenge REPEATS after a human solve, escalate to clean (guardian does this automatically)",
 }
 
 LOCK = threading.Lock()
@@ -268,6 +287,7 @@ class Handler(BaseHTTPRequestHandler):
                     "pid": os.getpid(), "mode": MODE, "slots": SLOTS,
                     "uptime_s": int(time.time() - START),
                     "pacing_mode": PACING_MODE,
+                    "captcha_playbook": CAPTCHA_PLAYBOOK,
                     "slots_alive": slots_alive(),
                     "assignments": dict(ASSIGN),
                     "domains": DOMAINS, "events": EVENTS[-100:],

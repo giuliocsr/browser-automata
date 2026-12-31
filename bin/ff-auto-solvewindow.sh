@@ -39,7 +39,7 @@ kill_mine KILL
 rm -f "$CLONE/lock" "$CLONE/.parentlock"
 
 # 2. clean solve window: same profile, NO marionette, NO BiDi, NO extension
-notify "Solve it by hand — clean window" "This Firefox has no automation attached. Solve the challenge (and submit, if you are posting); it closes itself when you are done."
+notify "CAPTCHA — solve it in the clean window" "No automation attached: solve (and press Post, if posting); the window closes itself and the driven worker resumes."
 setsid env DISPLAY="${FF_REAL_DISPLAY:-:0}" GDK_BACKEND=x11 \
   "$FF_BIN" --profile "$CLONE" --no-remote "$URL" \
   >/tmp/ff-auto-solvewindow.log 2>&1 < /dev/null &

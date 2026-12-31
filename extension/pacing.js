@@ -30,6 +30,11 @@ const GUARDIAN = "http://127.0.0.1:2827";
 const WINDOW_MS = () => S.cfg.window_hours * 3600e3;
 
 const DEFAULT_CFG = {
+  // OBSERVE MODE (default, user policy 2026-12-31): the tool counts, detects
+  // and reports everything, and hands captchas to the human — but never
+  // slows or blocks itself. The SITE decides what is bot behavior.
+  // Set "enforce": true to restore self-gating (gaps/budget/freezes).
+  enforce: false,
   min_gap_ms: 3000, max_gap_ms: 8000, global_gap_ms: 1500,
   budget: 25, window_hours: 12,
   cooldown_http_hours: 3, cooldown_challenge_hours: 12, cooldown_budget_hours: 6,
@@ -139,12 +144,16 @@ function mergeRemote(remote) {
 
 function freeze(d, reason, hours, url) {
   const st = stateFor(d);
-  if (st.frozenUntil > Date.now() && st.freezeReason === reason) return; // already frozen for this
-  st.frozenUntil = Date.now() + hours * 3600e3;
-  st.freezeReason = reason;
-  notify(d, reason);
-  event(reason.startsWith("http") ? "http-block" : reason === "budget" ? "budget" : "challenge",
-        { domain: d, reason, url });
+  const etype = reason.startsWith("http") ? "http-block" : reason === "budget" ? "budget" : "challenge";
+  if (S.cfg.enforce) {
+    if (st.frozenUntil > Date.now() && st.freezeReason === reason) return; // already frozen for this
+    st.frozenUntil = Date.now() + hours * 3600e3;
+    st.freezeReason = reason;
+  }
+  // listening layer: the event always fires (status, logs, captcha handoff);
+  // the popup policy is ONE notification per captcha-window spawn, sent by
+  // the handoff scripts — never from here
+  event(etype, { domain: d, reason, url });
   save();
 }
 
@@ -202,6 +211,15 @@ function onBefore(details) {
 
   const st = stateFor(d);
   prune(st, now);
+
+  // observe mode: telemetry only — every navigation is counted and reported,
+  // nothing is ever delayed or blocked (user policy: sites decide)
+  if (!S.cfg.enforce) {
+    st.navs.push(now);
+    st.lastNav = now; S.lastAnyNav = now;
+    save(); pushNavState(d);
+    return {};
+  }
 
   if (st.frozenUntil > now) {
     // The frozen domain's OWN pages may still reload/navigate (the challenge

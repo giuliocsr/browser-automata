@@ -38,8 +38,9 @@ if [ "$(cat "$MODEFILE" 2>/dev/null)" = "windowed-offscreen" ]; then
   case "$DIR" in
     to-screen)
       worker_alive || { echo "handoff: no live worker on w$SLOT"; exit 0; }
-      notify "ff-auto: CAPTCHA needs you (worker $SLOT)" \
-        "Revealing the browser window — solve the challenge there; it will hide itself again."
+      # THE one notification: captcha detected, window spawned
+      notify "CAPTCHA — solve it in the Firefox window (worker $SLOT)" \
+        "The browser window is on your screen; it hides itself when done."
       WID=$(find_worker_window | head -1)
       if [ -n "$WID" ]; then
         DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool windowmove "$WID" 40 40 2>/dev/null
@@ -53,7 +54,7 @@ if [ "$(cat "$MODEFILE" 2>/dev/null)" = "windowed-offscreen" ]; then
     to-xvfb)
       WID=$(find_worker_window | head -1)
       [ -n "$WID" ] && DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool windowmove "$WID" 2400 100 2>/dev/null
-      echo "window parked offscreen again"
+      echo "window parked offscreen again"  # silent by policy: no popup
       exit 0 ;;
   esac
 fi
@@ -75,7 +76,7 @@ case "$DIR" in
     "$FF_HOME/bin/ff-auto-display.sh" start "$SLOT" >/dev/null 2>&1 || {
       notify "ff-auto: staying visible" "Xvfb could not be restarted — worker w$SLOT left on screen."; exit 1; }
     "$FF_HOME/bin/ff-auto-worker.sh" xvfb "$SLOT" || {
-      notify "ff-auto: handoff FAILED" "worker w$SLOT relaunch on Xvfb failed — see $(slot_log "$SLOT")";
+      echo "handoff relaunch failed (see $(slot_log "$SLOT"))" >&2
       exit 1; }
     ;;
   *) echo "usage: $0 <to-screen|to-xvfb> [slot]" >&2; exit 64 ;;

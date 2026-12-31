@@ -15,7 +15,7 @@ allowed-tools: Bash(ff-auto-launch.sh*), Bash(ff-auto-multi.sh*), Bash(ff-auto-s
 
 A disposable Firefox worker carrying the user's REAL logged-in identity (full
 profile clone), rendered as a genuine window on a fake in-memory monitor (no
-headless tells), with velocity discipline enforced IN-TOOL. Never launch or
+headless tells), with full velocity telemetry and a human captcha handoff. Never launch or
 attach anything to the user's personal browser.
 
 ## Launch (one command)
@@ -35,25 +35,41 @@ ff-auto-launch.sh            # profile auto-detected; Xvfb real-window mode
 Then connect the `firefox-devtools` MCP (already registered by the plugin;
 connects to marionette :2828). Verify before serious work: `ff-auto-test.sh`.
 
-## Pacing & tripwires are ENFORCED by the tool — cooperate with them
+## Telemetry & tripwires — the tool LISTENS, never self-limits
 
-- Every top-level navigation to a domain is held 3–8s (driver-transparent:
-  pages just load slower — don't fight it, plan timeouts accordingly).
-- Budget: ~25 page loads per domain per 12h, UNION-counted across all
-  workers. Over budget → domain frozen 6h.
-- Tripwire: 403/429/503 walls or challenge pages ("Just a moment…",
-  press-and-hold) freeze the domain for hours and notify the user.
-- **If a page titled `FF-AUTO GATE` appears: the domain is frozen — STOP it.**
-  That is the tripwire firing, not an error. The gate page embeds the state
-  JSON (reason, frozen-until). Its "continue anyway" link is a logged manual
-  override for false positives ONLY — never a way to push through a real
-  block.
-- Live state: `curl http://127.0.0.1:2827/status` (frozen domains, budgets,
-  assignments, events).
-- On a challenge, the worker projects itself onto the user's screen by itself
-  (CAPTCHA handoff); the user solves it manually. **NEVER auto-solve.**
-- Config: `~/.config/browser-automata/pacing.json` (unlimited-domain list,
-  gaps, budgets).
+- **Observe mode (default, user policy)**: every navigation is counted per
+  domain, every 403/429/503 wall and challenge page is DETECTED and
+  reported — but nothing is ever delayed or blocked. The site decides what
+  is bot behavior; the tool reports what it sees.
+- Live state: `curl http://127.0.0.1:2827/status` — per-domain load counts,
+  events, frozen domains (only in enforce mode), assignments, and the
+  **captcha playbook** (below).
+- Opt-in enforcement (self-gating gaps/budgets/freezes) exists via
+  `"enforce": true` in `~/.config/browser-automata/pacing.json` — off by
+  default; do not turn it on unless the user asks.
+
+### CAPTCHA playbook — which handoff a challenge needs (hardcoded, proven live)
+
+Read `captcha_playbook` from the guardian status. Summary:
+
+- **reveal** (automation may stay attached): reCAPTCHA v2/v3, hCaptcha,
+  Cloudflare "Just a moment" clearance interstitials. The worker projects
+  itself windowed on the user's screen; the user solves; automation
+  continues and can even submit afterward.
+- **clean window** (automation MUST be absent): interactive Turnstile on
+  port-paranoid sites (4chan class) — these detect the marionette/BiDi
+  loopback ports and loop forever even with perfect stealth. The guardian
+  escalates REPEATED challenges automatically to
+  `ff-auto-solvewindow.sh`: same profile, no ports, no extension, no
+  driver. The user solves AND presses submit there; the driven worker
+  auto-resumes with everything earned (cookies/clearances persist).
+- **NEVER auto-solve** any challenge.
+
+### Notifications (user policy)
+
+Exactly ONE desktop notification exists: "CAPTCHA — solve it in the
+window", each time a captcha is detected and a window is spawned. Nothing
+else pops up; tripwires and budgets only log (see /status).
 
 ## Humanized input (use it on hostile sites)
 
@@ -93,6 +109,7 @@ ff-auto-stop.sh --wipe        # also deletes the clones (they hold the user's fu
 - Never restart/attach the user's personal Firefox; the worker is separate.
 - Prefer ONE deep page (JSON-LD, `__NEXT_DATA__`, products.json) over ten
   shallow ones.
-- Respect the gate; switch domains instead of pushing budgets.
+- Back off yourself at the first sign of a block (the tool reports it;
+  the judgment stays yours).
 - Logs: `journalctl --user -u ff-auto-worker` (worker), `/tmp/ff-auto-guardian.log`
   (pacing/tripwires). Full manual: `docs/operations.md`.

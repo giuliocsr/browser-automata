@@ -30,11 +30,12 @@ that has been visiting for months, because it is. Nothing is spoofed;
 there is nothing to spoof.
 
 The worker runs as a real window on a fake in-memory monitor, not
-headless. It paces itself like a person (3–8 s between navigations, ~25
-pages per domain per 12 h), freezes a domain the moment it shows a
-challenge, and hands the solve to you — once, on your screen. Input is
-real OS input: curved mouse paths, per-key delays, the occasional typo,
-corrected.
+headless. It watches itself like a hawk — every page counted, every
+challenge and block detected and classified the moment it appears — but
+it never slows or blocks itself: the site decides what is bot behavior,
+the tool reports and hands captchas to you (opt-in self-gating exists in
+the config). Input is real OS input: curved mouse paths, per-key delays,
+the occasional typo, corrected.
 
 The engine is Firefox over Marionette/BiDi, so the CDP detection class
 that Chrome automation keeps patching does not exist here.
@@ -70,8 +71,8 @@ Claude Code? `git clone` this repo and run `bin/ff-auto-launch.sh`.
 | Real identity | Your full Firefox profile, cloned. Cookies, logins, history, extensions. |
 | Real-window rendering | A windowed browser on a fake monitor. No headless tells. |
 | Bot-flag stealth | `navigator.webdriver` reads false. Pages cannot port-scan your loopback. |
-| Self-enforced pacing | 3–8 s gaps, per-domain budgets, tripwires. The AI cannot hammer a site. |
-| CAPTCHA handoff | The worker appears on your screen; you solve once. Never auto-solves. |
+| Velocity telemetry + tripwires | Every page counted per domain; challenges and 403 walls detected instantly and classified. Never self-limits — sites decide. |
+| CAPTCHA handoff ladder | Detects the captcha, picks the right window: reveal for normal checks, a harness-free window for port-detecting ones (4chan class). Never auto-solves. |
 | Humanized input | Real OS input: curved paths, per-key delays, typos corrected. `isTrusted` true. |
 | Sticky daily identity | One clone reused all day. A returning browser, not a new twin. |
 | Multi-worker | Up to 4 twins, per-domain assignment, one shared budget. |
@@ -110,7 +111,7 @@ Last measured run (Firefox 161, 2026-12-30) — [full details](tests/README.md):
 |---|---|---|
 | bot-flag stealth | `navigator.webdriver = true` — the session outs itself | `false` in the page realm |
 | loopback shield | page JS reaches services on the machine's loopback | every page→loopback request cancelled |
-| pacing + tripwire | 5 navigations at **0.07 s** median; a challenge changes nothing | **2.1 s** gated median; challenge → domain frozen → gate page |
+| tripwire detection | blind: no telemetry, no idea it was challenged | challenge detected, classified, event logged, handoff ready |
 | trusted input | script events `isTrusted = false` | OS input: `isTrusted = true` |
 | sticky identity | returning marker lost across restarts | marker survives |
 
@@ -137,9 +138,10 @@ install type, auto-detected). Otherwise `--fresh-profile` bootstraps.
 **Is a Firefox binary bundled?** No — downloaded on demand, official and
 unmodified. The repo is kilobytes.
 
-**Can it solve CAPTCHAs?** No, by design. A challenge means the velocity
-budget was blown; the tool freezes and backs off, and hands the solve to
-you — once, which usually clears the domain for days.
+**Can it solve CAPTCHAs?** No, by design — it hands them to you. The
+playbook is hardcoded: normal checks get a revealed window you solve in;
+port-detecting challenges (4chan class) get a harness-free window. One
+solve usually clears the domain for days.
 
 **Multiple workers?** `ff-auto-multi.sh up 4` — four twins, one shared
 budget.

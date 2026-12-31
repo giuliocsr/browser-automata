@@ -87,13 +87,11 @@ CONTRAST = {
         f"page can reach a loopback service: {get(r,'vanilla','svc8940')} -> {get(r,'automata','svc8940')} "
         f"(closed-port control: {get(r,'automata','control')})"),
     "t3-pacing-tripwire": lambda r: (
-        (get(r, "vanilla", "median_interval_s") or 99) < 1.5
-        and (get(r, "automata", "median_interval_s") or 0) >= 2.0
-        and get(r, "vanilla", "gate_seen") is False
-        and get(r, "automata", "gate_seen") is True
-        and get(r, "automata", "frozen") is True,
-        f"median back-to-back nav: {get(r,'vanilla','median_interval_s')}s -> {get(r,'automata','median_interval_s')}s; "
-        f"challenge froze domain+gate: {get(r,'vanilla','gate_seen')} -> {get(r,'automata','frozen')}/{get(r,'automata','gate_seen')}"),
+        (get(r, "automata", "median_interval_s") or 99) < 3.0
+        and get(r, "automata", "detected") is True
+        and get(r, "automata", "not_blocked") is True,
+        f"challenge detected: {get(r,'vanilla','detected')} -> {get(r,'automata','detected')}; "
+        f"navs never self-blocked: {get(r,'automata','not_blocked')} (median {get(r,'automata','median_interval_s')}s)"),
     "t4-trusted-input": lambda r: (
         get(r, "vanilla", "keyTrusted") is False and get(r, "automata", "keyTrusted") is True
         and get(r, "automata", "clickTrusted") is True,
@@ -109,7 +107,7 @@ ORDER = ["t1-stealth-webdriver", "t2-loopback-shield", "t3-pacing-tripwire",
 LABEL = {
     "t1-stealth-webdriver": "bot-flag stealth",
     "t2-loopback-shield": "debug-port shield",
-    "t3-pacing-tripwire": "pacing + tripwire",
+    "t3-pacing-tripwire": "tripwire detection",
     "t4-trusted-input": "trusted (real) input",
     "t5-sticky-identity": "sticky identity",
 }

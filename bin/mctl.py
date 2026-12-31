@@ -161,18 +161,23 @@ def cmd_health():
         navs = len(((st.get("domains") or {}).get("example.net") or {}).get("navs") or [])
     except Exception:
         pass
-    gated = bool(href2 and str(href2).startswith("moz-extension:"))
-    if gated:
-        pacing = "ACTIVE (redirect-gate held the 2nd nav, then released)"
-    elif gmode == "suspend" and navs and navs >= 2:
-        pacing = f"ACTIVE (request suspension, 2nd nav took {second_nav_s:.1f}s incl. gate)"
-    elif navs == 1:
-        pacing = "PARTIAL (navs counted but no gap observed — investigate extension/pacing.js)"
+    enforce = False
+    try:
+        st0 = json.loads(urllib.request.urlopen("http://127.0.0.1:2827/status", timeout=5).read())
+        enforce = bool((st0.get("config") or {}).get("pacing", {}).get("enforce", False))
+    except Exception:
+        pass
+    if enforce:
+        gated = bool(href2 and str(href2).startswith("moz-extension:"))
+        pacing = ("ACTIVE (redirect-gate)" if gated else
+                  f"ACTIVE (suspension, 2nd nav {second_nav_s:.1f}s)" if (gmode == "suspend" and navs and navs >= 2) else
+                  "NOT ENFORCED (investigate extension/pacing.js)")
     else:
-        pacing = "NOT ENFORCED (extension not pacing — do NOT scrape)"
+        pacing = (f"LISTENING (navs counted: {navs}; no self-gating — by design, sites decide)"
+                  if navs else "DEAF (extension not reporting — investigate)")
     print(f"stealth: webdriver(page-realm)={wd}")
     print(f"stealth: {'PASS (navigator.webdriver=false in page realm)' if stealth_ok else 'FAIL'}")
-    print(f"pacing: mode={gmode} example.net navs={navs} -> {pacing}")
+    print(f"pacing: enforce={enforce} mode={gmode} example.net navs={navs} -> {pacing}")
     sys.exit(0 if stealth_ok else 1)
 
 
