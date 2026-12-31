@@ -47,7 +47,13 @@ kill_slot() {
     case "$exe" in "$REAL_BUILD_DIR"/firefox-bin|"$REAL_BUILD_DIR"/firefox) kill "$1" "$pid" 2>/dev/null ;; esac
   done
 }
-kill_slot TERM; sleep 3; kill_slot KILL
+# graceful-first: TERM only the main process so Firefox flushes profile
+# storage (localStorage/cookies) before the sweep — the same data-safety
+# property KillMode=mixed provides for the systemd path
+MAIN=$(pgrep -f -- "--profile $CLONE_DIR" | head -1)
+[ -n "$MAIN" ] && kill TERM "$MAIN" 2>/dev/null
+for _ in 1 2 3 4 5 6; do pgrep -f -- "--profile $CLONE_DIR" >/dev/null || break; sleep 1; done
+kill_slot KILL
 # kill -9 leaves stale profile locks; without this the replacement worker
 # opens the profile but never brings up marionette/BiDi
 rm -f "$CLONE_DIR/lock" "$CLONE_DIR/.parentlock"
@@ -64,13 +70,11 @@ elif [ -f "$CLONE_DIR/user.js" ]; then
 fi
 ENVS=(MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 MOZ_ALLOW_DOWNGRADE=1 GDK_BACKEND=x11)
 [ -n "$DISPLAY_SET" ] && ENVS+=("DISPLAY=$DISPLAY_SET")
-if [ "$MODE" = windowed ]; then
-  # the systemd user unit cannot reach the GPU: hardware WebGL context-loses
-  # in a loop (Cloudflare Turnstile then shows "stuck looping"). Force Mesa
-  # software GL so WebGL — and captcha challenges that rely on it — work.
-  ENVS+=(LIBGL_ALWAYS_SOFTWARE=1 MOZ_X11_EGL=0)
-fi
-if command -v systemd-run >/dev/null 2>&1 && systemctl --user is-system-running 2>/dev/null | grep -qE 'running|degraded|starting'; then
+# xvfb/headless run under a systemd user unit (cgroup isolation, journald).
+# WINDOWED workers deliberately run OUTSIDE it: the unit has no GPU access,
+# so WebGL context-loses in a loop there (breaks Cloudflare Turnstile and
+# any GPU-using page); with the session environment the real GPU works.
+if [ "$MODE" != windowed ] && command -v systemd-run >/dev/null 2>&1 && systemctl --user is-system-running 2>/dev/null | grep -qE 'running|degraded|starting'; then
   SETENVS=()
   for e in "${ENVS[@]}"; do SETENVS+=("--setenv=$e"); done
   # KillMode=mixed: on stop, SIGTERM goes ONLY to the main process so Firefox
@@ -125,7 +129,7 @@ if [ "$MODE" = windowed ] && [ "${FF_OFFSCREEN:-0}" = 1 ]; then
   echo "windowed-offscreen" > "$MODEFILE"
   ( sleep 2; DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool search --class '[Ff]irefox' 2>/dev/null | while read -r wid; do
       geo=$(DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool getwindowgeometry --shell "$wid" 2>/dev/null | grep -E '^(WIDTH|HEIGHT)' | tr '\n' ' ')
-      case "$geo" in *WIDTH=1280*) DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool windowmove "$wid" 2400 100 2>/dev/null ;; esac
+      case "$geo" in *WIDTH=12[0-9][0-9]*) DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool windowmove "$wid" 2400 100 2>/dev/null ;; esac
     done ) &
 elif [ -n "$MODE" ]; then
   echo "$MODE" > "$MODEFILE"
@@ -136,7 +140,7 @@ fi
 if [ "$MODE" = windowed ] && [ "${FF_OFFSCREEN:-0}" != 1 ] && command -v xdotool >/dev/null 2>&1; then
   ( sleep 2; DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool search --class '[Ff]irefox' 2>/dev/null | while read -r wid; do
       geo=$(DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool getwindowgeometry --shell "$wid" 2>/dev/null | grep -E '^(WIDTH|HEIGHT)' | tr '\n' ' ')
-      case "$geo" in *WIDTH=1280*) DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool windowactivate "$wid" 2>/dev/null; DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool windowraise "$wid" 2>/dev/null ;; esac
+      case "$geo" in *WIDTH=12[0-9][0-9]*) DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool windowactivate "$wid" 2>/dev/null; DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool windowraise "$wid" 2>/dev/null ;; esac
     done ) &
 fi
 

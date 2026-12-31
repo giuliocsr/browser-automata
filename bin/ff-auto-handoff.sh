@@ -26,7 +26,7 @@ MODEFILE="/tmp/ff-auto-wmode-w$SLOT"
 find_worker_window() {
   DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool search --class '[Ff]irefox' 2>/dev/null | while read -r wid; do
     geo=$(DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool getwindowgeometry --shell "$wid" 2>/dev/null | grep -E '^(WIDTH|HEIGHT)' | tr '\n' ' ')
-    case "$geo" in *WIDTH=1280*) echo "$wid"; return;;
+    case "$geo" in *WIDTH=12[0-9][0-9]*) echo "$wid"; return;;
     esac
   done
 }

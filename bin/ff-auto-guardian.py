@@ -214,16 +214,30 @@ def handle_event(ev):
         del EVENTS[:-200]
     log(f"event {etype} worker=w{worker} domain={domain} reason={reason}")
     if etype in ("challenge", "http-block", "budget"):
-        notify(f"ff-auto tripwire (w{worker}): {domain or 'worker'}",
-               f"{reason or etype} — domain frozen, automation backed off")
+        log(f"tripwire {etype} w{worker} {domain} {reason} — frozen (no popup by policy)")
     if etype == "challenge" and domain:
-        handoff("to-screen", int(worker), ev.get("url") or "")
+        url = ev.get("url") or ""
+        st = slot_state(int(worker))
+        now = time.time()
+        st.setdefault("challenges", []).append((now, domain))
+        st["challenges"] = [(t, d) for t, d in st["challenges"] if now - t < 900]
+        repeats = sum(1 for t, d in st["challenges"] if d == domain)
+        if repeats >= 2:
+            # The challenge REPEATED after a human handoff — the signature of
+            # a port-detecting challenge (4chan/Turnstile class). Escalate to
+            # the clean solve window: same profile, no debug ports, no driver.
+            log(f"solve-window escalation for {domain} ({repeats} challenges)")
+            script = HERE / "ff-auto-solvewindow.sh"
+            subprocess.Popen(["bash", str(script), url or f"https://{domain}", str(int(worker))],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                             start_new_session=True)
+            return
+        handoff("to-screen", int(worker), url)
     elif etype == "cleared":
         slot = ASSIGN.get(domain) or int(worker)
         st = slot_state(slot)
         if st.get("onscreen"):
-            notify("ff-auto: challenge cleared",
-                   f"{domain or 'domain'} solved — returning w{slot} to hidden display")
+            log(f"challenge cleared {domain} — returning w{slot} to hidden display")
             # A fast human solve can beat the 60s on-screen minimum; dropping
             # the cleared event there would strand the worker visible forever,
             # so schedule the return for the earliest allowed moment instead.

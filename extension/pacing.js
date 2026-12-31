@@ -246,7 +246,7 @@ function onHeaders(details) {
   const d = domainKey(u.hostname);
   if (!d || S.cfg.unlimited.includes(d)) return {};
   if ([403, 429, 503].includes(details.statusCode)) {
-    freeze(d, "http " + details.statusCode + " wall", S.cfg.cooldown_http_hours);
+    freeze(d, "http " + details.statusCode + " wall", S.cfg.cooldown_http_hours, details.url);
   }
   return {};
 }
