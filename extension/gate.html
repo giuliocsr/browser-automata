@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<!-- gate.html — the driver-visible surface of the pacing gate (roadmap #2).
+
+Navigations land here when a domain is FROZEN (budget blown / 403-429 wall /
+challenge detected) or, in redirect fallback mode, while a gap wait is being
+served. The page is machine-readable on purpose: the AI session that is driving
+the worker reads this text (get_page_text / snapshot) and BACKS OFF — that is
+the entire point of the tool. The embedded JSON in <pre id="state"> is the
+authoritative state; the "continue anyway" link is a logged manual override
+for when a human has decided the freeze is a false alarm. -->
+<html>
+<head>
+<meta charset="utf-8">
+<title>FF-AUTO GATE</title>
+<style>
+  body { font: 14px/1.5 monospace; background: #1a1a1a; color: #eee; padding: 32px; }
+  h1 { font-size: 18px; color: #f0ad4e; }
+  .frozen h1 { color: #d9534f; }
+  pre { background: #000; padding: 12px; overflow: auto; }
+  a { color: #8ab4f8; }
+</style>
+</head>
+<body>
+<h1 id="headline">ff-auto pacing gate</h1>
+<p id="msg"></p>
+<p><a id="continue" href="#"></a></p>
+<pre id="state"></pre>
+<script>
+"use strict";
+const q = new URLSearchParams(location.search);
+const target = q.get("target") || "";
+const domain = q.get("d") || "?";
+const wait = parseInt(q.get("w") || "0", 10);
+const frozenUntil = parseInt(q.get("fr") || "0", 10);
+const reason = q.get("rs") || "";
+const frozen = frozenUntil > Date.now();
+
+const state = {
+  tool: "ff-auto-pacing-gate", domain, target,
+  frozen, frozenUntil: new Date(frozenUntil).toISOString(), reason,
+  action: frozen ? "STOP this domain; resume only after the freeze expires" : "waiting",
+};
+document.getElementById("state").textContent = JSON.stringify(state, null, 2);
+
+if (frozen) {
+  document.body.className = "frozen";
+  document.title = "FF-AUTO GATE: " + domain + " FROZEN";
+  document.getElementById("msg").textContent =
+    "Domain " + domain + " is FROZEN until " + new Date(frozenUntil).toLocaleString() +
+    " — reason: " + (reason || "unknown") + ". This is the tripwire: back off now.";
+  const link = document.getElementById("continue");
+  link.textContent = "continue anyway (logged override — only if you have decided this freeze is wrong)";
+  link.onclick = async (e) => {
+    e.preventDefault();
+    try { await browser.runtime.sendMessage({ ffgate: "unfreeze", domain }); } catch (err) {}
+    setTimeout(() => location.replace(target), 1500);
+  };
+} else if (wait > 0) {
+  document.title = "FF-AUTO GATE: pacing " + domain;
+  let left = Math.ceil(wait / 1000);
+  const msg = document.getElementById("msg");
+  const tick = () => {
+    msg.textContent = "Pacing: holding " + domain + " for " + left + "s (velocity discipline)...";
+    if (left-- > 0) setTimeout(tick, 1000);
+    else location.replace(target);
+  };
+  tick();
+} else {
+  document.getElementById("msg").textContent = "Unknown gate state — the target URL is in the JSON below.";
+}
+</script>
+</body>
+</html>

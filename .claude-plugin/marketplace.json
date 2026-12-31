@@ -1,0 +1,15 @@
+{
+  "name": "browser-automata",
+  "description": "Marketplace for browser-automata: your real browser's twin — authenticated Firefox automation for Claude Code with enforced pacing, tripwires and humanized input.",
+  "owner": {
+    "name": "Giulio Golinelli",
+    "url": "https://github.com/giuliocsr"
+  },
+  "plugins": [
+    {
+      "name": "browser-automata",
+      "source": "./",
+      "description": "Your real browser's twin: authenticated Firefox automation with enforced pacing, tripwires and humanized input."
+    }
+  ]
+}

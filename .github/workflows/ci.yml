@@ -1,0 +1,23 @@
+name: ci
+on: [push, pull_request]
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
+          shellcheck bin/*.sh
+      - name: python syntax
+        run: python3 -m py_compile bin/*.py
+      - name: extension JS syntax
+        run: |
+          for f in extension/*.js; do node --check "$f"; done
+      - name: extension manifest is valid JSON
+        run: python3 -c "import json; json.load(open('extension/manifest.json'))"
+      - name: plugin validate
+        run: |
+          npm install -g @anthropic-ai/claude-code
+          claude plugin validate --strict .

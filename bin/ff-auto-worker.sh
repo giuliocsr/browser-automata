@@ -1,0 +1,103 @@
+#!/usr/bin/env bash
+# ff-auto-worker.sh — (re)start ONE automation worker in a given display mode.
+# Single place that knows how to launch Firefox + stealth + window geometry, so
+# the launcher, multi-worker orchestrator, watchdog and captcha handoff all
+# relaunch IDENTICALLY.
+#
+# Usage: ff-auto-worker.sh <xvfb|windowed|headless> [slot] [profile-dir]
+#   slot        1..4 (default 1). Slot 1 keeps the historical ports/paths.
+#   profile-dir overrides the slot's clone (used by the seed-profile bootstrap).
+# Exit: 0 ok | 2 marionette never came up | 3 stealth install failed
+set -u
+source "$(dirname "${BASH_SOURCE[0]}")/ff-auto-env.sh"
+MODE="${1:?usage: ff-auto-worker.sh <xvfb|windowed|headless> [slot] [profile-dir]}"
+SLOT="${2:-1}"
+PROFILE_OVERRIDE="${3:-}"
+MCTL="$FF_HOME/bin/mctl.py"
+MAR=$(slot_mar "$SLOT")
+BIDI=$(slot_bidi "$SLOT")
+UNIT=$(slot_unit "$SLOT")
+LOG=$(slot_log "$SLOT")
+MARKER=/tmp/ff-auto-reviving-w$SLOT
+CLONE_DIR="$PROFILE_OVERRIDE"
+[ -n "$CLONE_DIR" ] || CLONE_DIR=$(slot_clone "$SLOT")
+[ "$SLOT" -ge 1 ] && [ "$SLOT" -le "$FF_MAX_SLOTS" ] || { echo "bad slot: $SLOT (1..$FF_MAX_SLOTS)" >&2; exit 64; }
+
+date +%s > "$MARKER"   # watchdog: a relaunch is in flight, don't double-revive
+
+case "$MODE" in
+  xvfb)     DISPLAY_SET=":$(slot_disp "$SLOT")"; HEADLESS="";   RECT="1920 1080 0 0" ;;
+  windowed) DISPLAY_SET="${FF_REAL_DISPLAY:-:0}"; HEADLESS="";  RECT="1280 900 $((40 + 80 * (SLOT - 1))) 40" ;;
+  headless) DISPLAY_SET="";    HEADLESS="--headless"; RECT="" ;;
+  *) echo "bad mode: $MODE" >&2; rm -f "$MARKER"; exit 64 ;;
+esac
+
+# --- kill whatever worker is running for THIS slot (never other slots, never
+# the user's browser): match the worker by its --profile argument, which is
+# unique per slot. --------------------------------------------------------------
+systemctl --user stop "$UNIT" 2>/dev/null
+systemctl --user reset-failed "$UNIT" 2>/dev/null
+# /proc/<pid>/exe resolves symlinks, so match against the REAL build dir
+REAL_BUILD_DIR=$(readlink -f "$FF_CURRENT" 2>/dev/null || echo "$FF_CURRENT")
+kill_slot() {
+  local pid exe
+  for pid in $(pgrep -f -- "--profile $CLONE_DIR"); do
+    exe=$(readlink "/proc/$pid/exe" 2>/dev/null) || continue
+    case "$exe" in "$REAL_BUILD_DIR"/firefox-bin|"$REAL_BUILD_DIR"/firefox) kill "$1" "$pid" 2>/dev/null ;; esac
+  done
+}
+kill_slot TERM; sleep 3; kill_slot KILL
+# kill -9 leaves stale profile locks; without this the replacement worker
+# opens the profile but never brings up marionette/BiDi
+rm -f "$CLONE_DIR/lock" "$CLONE_DIR/.parentlock"
+
+# --- launch --------------------------------------------------------------------
+# Port layout: BiDi takes an explicit --remote-debugging-port value (the bare
+# flag would default to 9222 and collide across slots). Marionette's port is
+# PROFILE-PREF driven (--marionette-port is ignored by Firefox) — non-default
+# slots get theirs written into the clone's user.js.
+if [ "$MAR" != 2828 ]; then
+  printf 'user_pref("marionette.port", %s);\n' "$MAR" > "$CLONE_DIR/user.js"
+elif [ -f "$CLONE_DIR/user.js" ]; then
+  grep -v 'marionette.port' "$CLONE_DIR/user.js" > "$CLONE_DIR/user.js.tmp" && mv "$CLONE_DIR/user.js.tmp" "$CLONE_DIR/user.js"
+fi
+ENVS=(MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 MOZ_ALLOW_DOWNGRADE=1 GDK_BACKEND=x11)
+[ -n "$DISPLAY_SET" ] && ENVS+=("DISPLAY=$DISPLAY_SET")
+if command -v systemd-run >/dev/null 2>&1 && systemctl --user is-system-running 2>/dev/null | grep -qE 'running|degraded|starting'; then
+  SETENVS=()
+  for e in "${ENVS[@]}"; do SETENVS+=("--setenv=$e"); done
+  systemd-run --user --unit="$UNIT" --collect "${SETENVS[@]}" \
+    "$FF_BIN" $HEADLESS --profile "$CLONE_DIR" --marionette \
+    --remote-debugging-port "$BIDI" --no-remote > "$LOG" 2>&1
+else
+  setsid env "${ENVS[@]}" \
+    "$FF_BIN" $HEADLESS --profile "$CLONE_DIR" --marionette \
+    --remote-debugging-port "$BIDI" --no-remote >> "$LOG" 2>&1 < /dev/null &
+fi
+
+for _ in $(seq 1 30); do
+  port_up "$MAR" && break
+  sleep 1
+done
+if ! port_up "$MAR"; then
+  echo "ERROR: marionette :$MAR never came up (slot $SLOT mode=$MODE, see $LOG)" >&2
+  rm -f "$MARKER"; exit 2
+fi
+
+# --- stealth extension (temporary addons die with the process) -----------------
+# Install from a per-slot copy with the slot number injected, so pacing events
+# can name the worker and the guardian can hand off the RIGHT one.
+EXTCOPY="/tmp/ff-auto-ext-w$SLOT"
+rm -rf "$EXTCOPY" && cp -r "$FF_EXT_SRC" "$EXTCOPY"
+printf 'var FF_SLOT = %s;\n' "$SLOT" > "$EXTCOPY/slot.js"
+ADDON_ID=$(timeout 60 python3 "$MCTL" --port "$MAR" addon-install "$EXTCOPY" 2>/dev/null)
+if [ -z "$ADDON_ID" ]; then
+  echo "ERROR: stealth extension install failed — worker runs WITHOUT the webdriver patch" >&2
+  rm -f "$MARKER"; exit 3
+fi
+
+# --- window geometry (real window modes) ----------------------------------------
+[ -n "$RECT" ] && timeout 30 python3 "$MCTL" --port "$MAR" rect $RECT >/dev/null 2>&1
+
+rm -f "$MARKER"
+echo "worker w$SLOT up (mode=$MODE, marionette=$MAR, stealth=$ADDON_ID)"

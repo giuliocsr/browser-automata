@@ -1,0 +1,8 @@
+# everything machine-generated lives under FF_DATA (~/.local/share or
+# CLAUDE_PLUGIN_DATA) — nothing of it belongs in the repo, but just in case:
+*.log
+firefox-*/
+clones/
+seed-profile/
+xvfb/
+.DS_Store

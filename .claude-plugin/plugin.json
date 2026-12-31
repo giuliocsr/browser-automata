@@ -1,0 +1,11 @@
+{
+  "name": "browser-automata",
+  "version": "0.1.0",
+  "description": "Your real browser's twin: a Firefox worker carrying your actual logged-in identity (full profile clone), rendered as a real window on a fake monitor, with tool-enforced pacing, tripwires and human-shaped input — driven by Claude Code.",
+  "author": {
+    "name": "Giulio Golinelli"
+  },
+  "homepage": "https://github.com/giuliocsr/browser-automata",
+  "license": "MIT",
+  "keywords": ["browser", "automation", "firefox", "scraping", "stealth", "mcp"]
+}
