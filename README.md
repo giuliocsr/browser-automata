@@ -63,18 +63,6 @@ Python 3. No Firefox at all? `--fresh-profile` bootstraps one, with a
 one-time Import from Chrome (cookies, history, passwords). Not using
 Claude Code? `git clone` this repo and run `bin/ff-auto-launch.sh`.
 
-## Quick start
-
-```bash
-ff-auto-launch.sh     # 1. clone your identity, launch the worker
-ff-auto-test.sh       # 2. watch it prove stealth + pacing, live
-#                      3. ask Claude for the browsing
-ff-auto-stop.sh       # 4. done (keeps today's clone)
-```
-
-Your personal Firefox can stay open — the clone is hot-copied with SQLite
-WAL repair.
-
 ## Features
 
 | Feature | What it does |
@@ -88,6 +76,22 @@ WAL repair.
 | Sticky daily identity | One clone reused all day. A returning browser, not a new twin. |
 | Multi-worker | Up to 4 twins, per-domain assignment, one shared budget. |
 | One status command | `curl 127.0.0.1:2827/status` — frozen domains, budgets, events. |
+
+## How it compares
+
+| | **browser-automata** | browser-use | Camoucat | playwright-mcp | Stagehand | chrome-devtools-mcp |
+|---|---|---|---|---|---|---|
+| engine | Firefox · Marionette/BiDi (no CDP leak class) | Chrome · CDP | patched Firefox | any | Chrome · CDP | Chrome only |
+| identity | **your real profile, cloned** | your open Chrome | fresh spoofed | fresh profile | userDataDir | fresh profile |
+| headless tells | none — real window | mitigations | spoofed | present | present | present |
+| velocity discipline | **enforced in-tool** | — | — | — | — | — |
+| challenges | freeze + human handoff | paid cloud solver | — | — | — | — |
+| input | **real OS input** | synthetic | synthetic | synthetic | synthetic | synthetic |
+| cloud / keys needed | **none** | CAPTCHA & proxies paid | none | none | cloud features paid | none |
+
+Camoucat is the right pick for fresh anonymous identities. This is the
+right pick for automating **yours**. How each project was scored:
+[docs/comparison.md](docs/comparison.md).
 
 ## Prove it — run the tests
 
@@ -110,22 +114,6 @@ Last measured run (Firefox 161, 2026-12-30) — [full details](tests/README.md):
 | trusted input | script events `isTrusted = false` | OS input: `isTrusted = true` |
 | sticky identity | returning marker lost across restarts | marker survives |
 
-## How it compares
-
-| | **browser-automata** | browser-use | Camoucat | playwright-mcp | Stagehand | chrome-devtools-mcp |
-|---|---|---|---|---|---|---|
-| engine | Firefox · Marionette/BiDi (no CDP leak class) | Chrome · CDP | patched Firefox | any | Chrome · CDP | Chrome only |
-| identity | **your real profile, cloned** | your open Chrome | fresh spoofed | fresh profile | userDataDir | fresh profile |
-| headless tells | none — real window | mitigations | spoofed | present | present | present |
-| velocity discipline | **enforced in-tool** | — | — | — | — | — |
-| challenges | freeze + human handoff | paid cloud solver | — | — | — | — |
-| input | **real OS input** | synthetic | synthetic | synthetic | synthetic | synthetic |
-| cloud / keys needed | **none** | CAPTCHA & proxies paid | none | none | cloud features paid | none |
-
-Camoucat is the right pick for fresh anonymous identities. This is the
-right pick for automating **yours**. How each project was scored:
-[docs/comparison.md](docs/comparison.md).
-
 ## Platform support
 
 | | Linux | WSL2 | macOS |
@@ -134,22 +122,7 @@ right pick for automating **yours**. How each project was scored:
 | hidden real-window rendering (Xvfb) | ✅ | ✅ | windowed fallback |
 | humanized OS input | ✅ | ✅ | planned |
 
-## How it works
-
-```
-your real profile ──(hot clone + WAL repair)──▶ data dir /clones/w1..
-                                                    │
-                        Xvfb :99 (real window) ◀────┤ Firefox, version-matched
-                                                       │ marionette :2828 · BiDi :9222
-   Claude Code ── firefox-devtools MCP ───────────────┘
-        └──── ff-humanize.py ── xdotool ──▶ OS-level input into the window
-
-   extension: webdriver=false (page realm) · loopback shield · pacing gate ·
-              tripwire · machine-readable gate page
-   guardian (:2827): shared pacing state · notifications · CAPTCHA handoff
-```
-
-Deep dives: [architecture](docs/architecture.md) · [operations manual](docs/operations.md) ·
+Docs: [architecture](docs/architecture.md) · [operations manual](docs/operations.md) ·
 [a worked scraping run](examples/scrape-recipe.md) · [changelog](CHANGELOG.md)
 
 ## FAQ
