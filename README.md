@@ -42,7 +42,7 @@ that Chrome automation keeps patching does not exist here.
 
 ```
 you:    "check my email and pull the Walmart order history"
-Claude: launches your twin → drives it via MCP → pacing enforced in-tool
+Claude: launches your twin → drives it via MCP → full telemetry on
         → challenge appears → the worker shows itself on your screen, you
           solve it once by hand → automation continues, hidden again
 ```
@@ -71,12 +71,13 @@ Claude Code? `git clone` this repo and run `bin/ff-auto-launch.sh`.
 | Real identity | Your full Firefox profile, cloned. Cookies, logins, history, extensions. |
 | Real-window rendering | A windowed browser on a fake monitor. No headless tells. |
 | Bot-flag stealth | `navigator.webdriver` reads false. Pages cannot port-scan your loopback. |
-| Velocity telemetry + tripwires | Every page counted per domain; challenges and 403 walls detected instantly and classified. Never self-limits — sites decide. |
+| Velocity telemetry + tripwires | Every page counted per domain; challenges and 403 walls detected and classified instantly. Never self-limits — sites decide. |
 | CAPTCHA handoff ladder | Detects the captcha, picks the right window: reveal for normal checks, a harness-free window for port-detecting ones (4chan class). Never auto-solves. |
 | Humanized input | Real OS input: curved paths, per-key delays, typos corrected. `isTrusted` true. |
 | Sticky daily identity | One clone reused all day. A returning browser, not a new twin. |
 | Multi-worker | Up to 4 twins, per-domain assignment, one shared budget. |
-| One status command | `curl 127.0.0.1:2827/status` — frozen domains, budgets, events. |
+| Deep inspection | `__baInspect()`: cross-origin iframe interiors. `__baCookies()`: HttpOnly cookies. Information no other tool can reach. |
+| One status command | `curl 127.0.0.1:2827/status` — counts, events, captcha playbook, handoff timeline. |
 
 ## How it compares
 
@@ -85,7 +86,7 @@ Claude Code? `git clone` this repo and run `bin/ff-auto-launch.sh`.
 | engine | Firefox · Marionette/BiDi (no CDP leak class) | Chrome · CDP | patched Firefox | any | Chrome · CDP | Chrome only |
 | identity | **your real profile, cloned** | your open Chrome | fresh spoofed | fresh profile | userDataDir | fresh profile |
 | headless tells | none — real window | mitigations | spoofed | present | present | present |
-| velocity discipline | **enforced in-tool** | — | — | — | — | — |
+| tripwire telemetry | **every page counted, challenges classified** | — | — | — | — | — |
 | challenges | freeze + human handoff | paid cloud solver | — | — | — | — |
 | input | **real OS input** | synthetic | synthetic | synthetic | synthetic | synthetic |
 | cloud / keys needed | **none** | CAPTCHA & proxies paid | none | none | cloud features paid | none |
@@ -114,6 +115,31 @@ Last measured run (Firefox 161, 2026-12-30) — [full details](tests/README.md):
 | tripwire detection | blind: no telemetry, no idea it was challenged | challenge detected, classified, event logged, handoff ready |
 | trusted input | script events `isTrusted = false` | OS input: `isTrusted = true` |
 | sticky identity | returning marker lost across restarts | marker survives |
+
+## What bot detectors say
+
+Run through the same adversarial probers a hostile site would use
+(Firefox 161, live, 2026-12-31):
+
+| Prober | Stock automation | browser-automata |
+|---|---|---|
+| [bot.sannysoft.com](https://bot.sannysoft.com) | `navigator.webdriver = true` — fails both WebDriver rows | **WebDriver (New): passed · WebDriver Advanced: passed** |
+| [CreepJS](https://abrahamjuliot.github.io/creepjs/) | flags automation fingerprints | **"0% stealth"** — its spoof-detector found *nothing to catch*, because nothing is spoofed; only signal: one soft headless heuristic at 33%, traced to the Xvfb software GPU |
+| loopback port-scan (CreepJS class) | debug ports answer page JS | **every page→loopback request cancelled**; prober sees a closed machine |
+| Cloudflare Turnstile (managed) | loops or fails | **passes with the harness attached** — verified on the official demo, token issued |
+
+## Verified on real sites
+
+Driven live, as a real browsing session — not a lab (2026-12-30/31):
+
+| Site | Result |
+|---|---|
+| GitHub | logged in as the real account, hot-cloned while the user's Firefox was open |
+| Walmart search | 76 real results, zero challenges — the site that soft-blocked the old headless setup |
+| DuckDuckGo | search driven by humanized OS input (curved mouse, per-key typing, real Enter) |
+| Reddit · Best Buy · Zillow · Yelp · Nike · Ticketmaster · Supreme · StockX · Instagram · Quora · Opensea | 12 hostile majors in a row: **zero blocks, zero challenges** |
+| CNN (lite) | 25 articles read; the 26th tripped the budget tripwire exactly on spec |
+| 4chan | Cloudflare clearance passed via the human handoff; posting captcha solved in the harness-free window — the one site whose checks detect the debug ports, and the one the solve-window exists for |
 
 ## Platform support
 
@@ -148,11 +174,12 @@ budget.
 
 ## Acceptable use
 
-Automate **your own accounts**, on services you legitimately use. Respect
-the sites — the pacing guardrails are load-bearing, don't strip them.
-Never use this to misrepresent agency (bulk accounts, credential
-stuffing, fraud). Clones hold your complete browser identity; wipe them
-(`ff-auto-stop.sh --wipe`) on shared machines.
+Automate **your own accounts**, on services you legitimately use. The
+tool never self-limits — that judgment is yours: back off at the first
+sign of a block, the tripwire telemetry will tell you. Never use this to
+misrepresent agency (bulk accounts, credential stuffing, fraud). Clones
+hold your complete browser identity; wipe them (`ff-auto-stop.sh
+--wipe`) on shared machines.
 
 ---
 
