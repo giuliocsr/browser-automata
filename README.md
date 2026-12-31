@@ -89,15 +89,18 @@ using Claude Code? `git clone` this repo and run
 
 ## How it compares
 
+✅ = yes · ⚠️ = partial · ❌ = no
+
 | | **browser-automata** | browser-use | Camoucat | playwright-mcp | Stagehand | chrome-devtools-mcp |
-|---|---|---|---|---|---|---|
-| engine | Firefox · Marionette/BiDi (no CDP leak class) | Chrome · CDP | patched Firefox | any | Chrome · CDP | Chrome only |
-| identity | **your real profile, cloned** | your open Chrome | fresh spoofed | fresh profile | userDataDir | fresh profile |
-| headless tells | none — real window | mitigations | spoofed | present | present | present |
-| tripwire telemetry | **every page counted, challenges classified** | — | — | — | — | — |
-| challenges | freeze + human handoff | paid cloud solver | — | — | — | — |
-| input | **real OS input** | synthetic | synthetic | synthetic | synthetic | synthetic |
-| cloud / keys needed | **none** | CAPTCHA & proxies paid | none | none | cloud features paid | none |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| Uses **your real identity** | ✅ | ✅ | ❌ | ❌ | ❌ | ❌ |
+| **No headless tells** | ✅ | ⚠️ | ✅ | ❌ | ❌ | ❌ |
+| `webdriver` flag hidden | ✅ | ⚠️ | ✅ | ❌ | ❌ | ❌ |
+| Detects blocks & captchas | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Captcha: hands to you, never stuck | ✅ | ⚠️ paid | ❌ | ❌ | ❌ | ❌ |
+| **Human-like input** (`isTrusted`) | ✅ | ❌ | ❌ | ❌ | ❌ | ❌ |
+| Fully local, **no cloud, no keys** | ✅ | ❌ | ✅ | ✅ | ❌ | ✅ |
+| Firefox (no CDP leak surface) | ✅ | ❌ | ✅ | ⚠️ | ❌ | ❌ |
 
 Camoucat is the right pick for fresh anonymous identities. This is the
 right pick for automating **yours**. How each project was scored:
