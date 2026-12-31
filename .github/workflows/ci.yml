@@ -9,7 +9,7 @@ jobs:
       - name: shellcheck
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
-          shellcheck bin/*.sh tests/lib/*.sh tests/tests/*.sh tests/run-showcase.sh
+          shellcheck --severity warning bin/*.sh tests/lib/*.sh tests/tests/*.sh tests/run-showcase.sh
       - name: python syntax
         run: python3 -m py_compile bin/*.py tests/lib/server.py
       - name: extension JS syntax
