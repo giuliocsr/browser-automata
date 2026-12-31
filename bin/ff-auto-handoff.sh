@@ -61,15 +61,14 @@ case "$DIR" in
     worker_alive || { echo "handoff: no live worker on w$SLOT — nothing to hand off"; exit 0; }
     # shellcheck disable=SC2086  # START_URL is a single token or empty
     "$FF_HOME/bin/ff-auto-worker.sh" windowed "$SLOT" "" $URL || {
-      notify "ff-auto: handoff FAILED" "worker w$SLOT relaunch on the real display failed — see $(slot_log "$SLOT")"
+      echo "handoff relaunch failed (see $(slot_log "$SLOT"))" >&2
       exit 1; }
-    notify "ff-auto: window ready" "Solve the challenge in the Firefox window. It closes itself when the page clears."
     ;;
   to-xvfb)
     worker_alive || { echo "handoff: no live worker on w$SLOT — staying down"; exit 0; }
     # make sure the fake monitor is still there before hiding the worker again
     "$FF_HOME/bin/ff-auto-display.sh" start "$SLOT" >/dev/null 2>&1 || {
-      notify "ff-auto: staying visible" "Xvfb could not be restarted — worker w$SLOT left on screen."; exit 1; }
+      echo "Xvfb could not be restarted — worker w$SLOT left on screen" >&2; exit 1; }
     "$FF_HOME/bin/ff-auto-worker.sh" xvfb "$SLOT" || {
       echo "handoff relaunch failed (see $(slot_log "$SLOT"))" >&2
       exit 1; }
