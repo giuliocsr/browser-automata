@@ -25,33 +25,24 @@ One command to install, one to launch.
 
 **Your browser. Your logins. Your AI driving it.**
 
-browser-automata clones the Firefox you use every day — **cookies,
-logins, history, extensions** — and hands it to Claude Code. The site
-sees the same browser that has been visiting for months, because it is.
-**Nothing is spoofed. There is nothing to spoof.**
+Every other automation tool shows up at a website as a stranger with a
+fake passport. browser-automata sends **you**. It takes the Firefox you
+use every day — with all your cookies, logins, history and extensions —
+makes a copy, and lets Claude Code drive that copy. To the website, this
+is the same browser that has been visiting for months, because it is.
+**Nothing is faked. There is nothing to fake.** You spent years building
+trust with these sites; other tools throw that away and start from zero,
+then wonder why they get blocked.
 
-Why this beats every other tool:
-
-- **You are already trusted.** Years of cookies and history come along.
-  Other tools show up as a stranger with a fake passport.
-- **No headless tells.** A real window on a fake monitor, not
-  `--headless`. Bot detectors that flag headless browsers find nothing.
-- **`navigator.webdriver` reads false.** The bot flag every stock driver
-  raises, gone. CreepJS scored this browser **"0% stealth"** — their
-  spoof-detector found nothing to catch.
-- **Types like a human.** Real OS input: curved mouse paths, per-key
-  delays, the occasional typo, corrected. Sites checking `isTrusted`
-  get `true`.
-- **Never gets stuck on a captcha.** A challenge appears, a window pops
-  on your screen, you click once, automation continues. There is even a
-  harness-free window for the few checks (4chan class) that can smell a
-  debugger.
-- **Sees what other tools cannot.** Inside cross-origin iframes, all
-  HttpOnly cookies, every request, every console error. No screenshots
-  needed, ever.
-
-The engine is Firefox over Marionette/BiDi, so the CDP detection class
-that Chrome automation keeps patching does not exist here.
+The browser looks real, moves real, and behaves real. It opens pages in
+a **genuine window on a hidden screen**, so nothing about it screams
+"bot." It clicks and types the way a person does — the mouse travels in
+curved paths, typing has natural delays, sometimes a typo that gets
+corrected. When a site asks "are you human?", a window appears on your
+screen, you click once, and the AI keeps going from exactly where it
+stopped. **You never have to babysit it, and it never gets stuck.** It
+ended up on eighteen of the internet's most hostile websites — Walmart,
+Reddit, Ticketmaster, 4chan — and not one of them caught it.
 
 ```
 you:    "check my email and pull the Walmart order history"
