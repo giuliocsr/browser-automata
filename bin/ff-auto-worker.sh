@@ -66,7 +66,11 @@ ENVS=(MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 MOZ_ALLOW_DOWNGRADE=1 GDK_BACKEND=x11)
 if command -v systemd-run >/dev/null 2>&1 && systemctl --user is-system-running 2>/dev/null | grep -qE 'running|degraded|starting'; then
   SETENVS=()
   for e in "${ENVS[@]}"; do SETENVS+=("--setenv=$e"); done
-  systemd-run --user --unit="$UNIT" --collect "${SETENVS[@]}" \
+  # KillMode=mixed: on stop, SIGTERM goes ONLY to the main process so Firefox
+  # can shut down gracefully and flush profile storage (localStorage, cookies)
+  # — the default croup-wide TERM aborts content processes mid-flush and the
+  # sticky identity silently loses data written near the end of a session.
+  systemd-run --user --unit="$UNIT" --collect --property=KillMode=mixed "${SETENVS[@]}" \
     "$FF_BIN" $HEADLESS --profile "$CLONE_DIR" --marionette \
     --remote-debugging-port "$BIDI" --no-remote > "$LOG" 2>&1
 else
