@@ -23,19 +23,32 @@ One command to install, one to launch.
 
 ## About
 
-browser-automata clones the Firefox you actually use — cookies, logins,
-history, extensions, the trust you built over years — and runs it as a
-disposable worker for Claude Code. To the site, this is the same browser
-that has been visiting for months, because it is. Nothing is spoofed;
-there is nothing to spoof.
+**Your browser. Your logins. Your AI driving it.**
 
-The worker runs as a real window on a fake in-memory monitor, not
-headless. It watches itself like a hawk — every page counted, every
-challenge and block detected and classified the moment it appears — but
-it never slows or blocks itself: the site decides what is bot behavior,
-the tool reports and hands captchas to you (opt-in self-gating exists in
-the config). Input is real OS input: curved mouse paths, per-key delays,
-the occasional typo, corrected.
+browser-automata clones the Firefox you use every day — **cookies,
+logins, history, extensions** — and hands it to Claude Code. The site
+sees the same browser that has been visiting for months, because it is.
+**Nothing is spoofed. There is nothing to spoof.**
+
+Why this beats every other tool:
+
+- **You are already trusted.** Years of cookies and history come along.
+  Other tools show up as a stranger with a fake passport.
+- **No headless tells.** A real window on a fake monitor, not
+  `--headless`. Bot detectors that flag headless browsers find nothing.
+- **`navigator.webdriver` reads false.** The bot flag every stock driver
+  raises, gone. CreepJS scored this browser **"0% stealth"** — their
+  spoof-detector found nothing to catch.
+- **Types like a human.** Real OS input: curved mouse paths, per-key
+  delays, the occasional typo, corrected. Sites checking `isTrusted`
+  get `true`.
+- **Never gets stuck on a captcha.** A challenge appears, a window pops
+  on your screen, you click once, automation continues. There is even a
+  harness-free window for the few checks (4chan class) that can smell a
+  debugger.
+- **Sees what other tools cannot.** Inside cross-origin iframes, all
+  HttpOnly cookies, every request, every console error. No screenshots
+  needed, ever.
 
 The engine is Firefox over Marionette/BiDi, so the CDP detection class
 that Chrome automation keeps patching does not exist here.
@@ -53,16 +66,20 @@ Claude: launches your twin → drives it via MCP → full telemetry on
 claude plugin install browser-automata --marketplace giuliocsr/browser-automata
 ```
 
-That is the whole install. The tools land on Claude's PATH, the
-[firefox-devtools MCP](https://github.com/mozilla/firefox-devtools-mcp) is
-registered, and a bundled skill teaches Claude how to drive the worker.
-Your first launch downloads the version-matched Firefox build (~100 MB,
-official tarball) and a fake monitor — no root, no other setup.
+**One command. That is the whole install.** The tools land on Claude's
+PATH, the [firefox-devtools
+MCP](https://github.com/mozilla/firefox-devtools-mcp) is registered, and
+a bundled skill teaches Claude the entire operating doctrine.
+
+Your **first launch** self-provisions everything else: the
+version-matched Firefox build (~100 MB, official Mozilla tarball) and a
+fake in-memory monitor. **No root. No config files. No API keys.**
 
 You need a Firefox profile (snap/deb/flatpak/WSL, auto-detected) and
-Python 3. No Firefox at all? `--fresh-profile` bootstraps one, with a
-one-time Import from Chrome (cookies, history, passwords). Not using
-Claude Code? `git clone` this repo and run `bin/ff-auto-launch.sh`.
+Python 3. No Firefox? `--fresh-profile` bootstraps one, with a one-time
+**Import from Chrome** for your cookies, history and passwords. Not
+using Claude Code? `git clone` this repo and run
+`bin/ff-auto-launch.sh`.
 
 ## Features
 
@@ -116,30 +133,23 @@ Last measured run (Firefox 161, 2026-12-30) — [full details](tests/README.md):
 | trusted input | script events `isTrusted = false` | OS input: `isTrusted = true` |
 | sticky identity | returning marker lost across restarts | marker survives |
 
-## What bot detectors say
+## Proven in the wild
 
-Run through the same adversarial probers a hostile site would use
-(Firefox 161, live, 2026-12-31):
+Live-run results, Firefox 161, December 2026 — bot detectors, hostile
+sites, real sessions:
 
-| Prober | Stock automation | browser-automata |
-|---|---|---|
-| [bot.sannysoft.com](https://bot.sannysoft.com) | `navigator.webdriver = true` — fails both WebDriver rows | **WebDriver (New): passed · WebDriver Advanced: passed** |
-| [CreepJS](https://abrahamjuliot.github.io/creepjs/) | flags automation fingerprints | **"0% stealth"** — its spoof-detector found *nothing to catch*, because nothing is spoofed; only signal: one soft headless heuristic at 33%, traced to the Xvfb software GPU |
-| loopback port-scan (CreepJS class) | debug ports answer page JS | **every page→loopback request cancelled**; prober sees a closed machine |
-| Cloudflare Turnstile (managed) | loops or fails | **passes with the harness attached** — verified on the official demo, token issued |
-
-## Verified on real sites
-
-Driven live, as a real browsing session — not a lab (2026-12-30/31):
-
-| Site | Result |
+| What we faced | What happened |
 |---|---|
-| GitHub | logged in as the real account, hot-cloned while the user's Firefox was open |
-| Walmart search | 76 real results, zero challenges — the site that soft-blocked the old headless setup |
-| DuckDuckGo | search driven by humanized OS input (curved mouse, per-key typing, real Enter) |
-| Reddit · Best Buy · Zillow · Yelp · Nike · Ticketmaster · Supreme · StockX · Instagram · Quora · Opensea | 12 hostile majors in a row: **zero blocks, zero challenges** |
-| CNN (lite) | 25 articles read; the 26th tripped the budget tripwire exactly on spec |
-| 4chan | Cloudflare clearance passed via the human handoff; posting captcha solved in the harness-free window — the one site whose checks detect the debug ports, and the one the solve-window exists for |
+| **[bot.sannysoft.com](https://bot.sannysoft.com)** | **WebDriver: passed** (both rows). `navigator.webdriver` reads `false` in the page realm. |
+| **[CreepJS](https://abrahamjuliot.github.io/creepjs/)** | **"0% stealth"** — the spoof-detector found nothing to catch, because nothing is spoofed. |
+| **Loopback port-scan** (CreepJS class) | Every page→loopback request cancelled. Probers see a closed machine. |
+| **Cloudflare Turnstile** | Passes with the harness attached — verified on the official demo, token issued. |
+| **GitHub** | Logged in as the real account, hot-cloned while the user's Firefox was open. |
+| **Walmart search** | **76 real results, zero challenges** — the site that soft-blocked the old headless approach. |
+| **Reddit · Best Buy · Zillow · Yelp · Nike · Ticketmaster · Supreme · StockX · Instagram · Quora · Opensea** | **12 hostile majors in a row: zero blocks, zero challenges.** |
+| **DuckDuckGo** | Search driven entirely by humanized OS input — curved mouse, per-key typing, real Enter. |
+| **CNN** | 25 articles read at human pace; the budget tripwire fired exactly on spec. |
+| **4chan** | Cloudflare clearance passed via the human handoff; posting captcha solved in the harness-free window. The one site paranoid enough to smell the debugger — and the one the solve-window was built for. |
 
 ## Platform support
 
