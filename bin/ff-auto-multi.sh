@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# ff-auto-multi.sh — multi-worker orchestration (roadmap #6).
+# ff-auto-multi.sh — multi-worker orchestration.
 #
 # N independent workers, each with its own clone of your identity, its own
 # ports/display/profile — throughput only, same IP, so detection-wise this
-# changes nothing (which is why it was last on the roadmap). The pacing budget
+# changes nothing. The pacing budget
 # is SHARED: every worker's extension reports to one guardian, which
 # union-merges per-domain counts, so N workers cannot spend N budgets.
 #

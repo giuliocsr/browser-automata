@@ -2,7 +2,7 @@
   "manifest_version": 2,
   "name": "stealth-webdriver-flag",
   "version": "2.0",
-  "description": "Removes automation tells (navigator.webdriver, loopback debug-port probes) and enforces pacing/tripwire discipline (roadmap #2).",
+  "description": "Removes automation tells (navigator.webdriver, loopback debug-port probes) and enforces human-scale pacing with tripwires.",
   "background": {
     "scripts": [
       "slot.js",

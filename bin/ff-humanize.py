@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""ff-humanize.py — human-shaped OS-level input into the Xvfb worker (roadmap #5).
+"""ff-humanize.py — human-shaped OS-level input into the Xvfb worker.
 
 xdotool drives the REAL X input path of the fake monitor (XTEST = synthetic at
 the X server, indistinguishable-from-keyboard layer for the browser), NOT

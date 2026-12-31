@@ -1,4 +1,4 @@
-// pacing.js — velocity discipline as code (roadmap #2, enforced in-tool).
+// pacing.js — velocity discipline as code (enforced in-tool).
 //
 // What was convention ("3-8s varied gaps, ~25 pages/domain, stop on first
 // soft-block") is now a gate every top-level navigation passes, regardless of
