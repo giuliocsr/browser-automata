@@ -23,7 +23,6 @@ CLONE=$(slot_clone "$SLOT")
 MODE_BEFORE=$(cat "/tmp/ff-auto-wmode-w$SLOT" 2>/dev/null || echo xvfb)
 REAL_BUILD_DIR=$(readlink -f "$FF_CURRENT" 2>/dev/null || echo "$FF_CURRENT")
 
-notify() { DISPLAY="${NOTIFY_DISPLAY:-:0}" notify-send -t 0 -u critical "$1" "$2" 2>/dev/null || true; }
 
 # 1. stop the driven worker on this slot (graceful, flushes cookies)
 kill_mine() {
@@ -39,7 +38,6 @@ kill_mine KILL
 rm -f "$CLONE/lock" "$CLONE/.parentlock"
 
 # 2. clean solve window: same profile, NO marionette, NO BiDi, NO extension
-notify "CAPTCHA — solve it in the clean window" "No automation attached: solve (and press Post, if posting); the window closes itself and the driven worker resumes."
 setsid env DISPLAY="${FF_REAL_DISPLAY:-:0}" GDK_BACKEND=x11 \
   "$FF_BIN" --profile "$CLONE" --no-remote "$URL" \
   >/tmp/ff-auto-solvewindow.log 2>&1 < /dev/null &

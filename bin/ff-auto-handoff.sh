@@ -20,7 +20,6 @@ URL="${3:-}"
 MAR=$(slot_mar "$SLOT")
 
 worker_alive() { port_up "$MAR"; }
-notify() { DISPLAY="${NOTIFY_DISPLAY:-:0}" notify-send -t 30000 -u critical "$1" "$2" 2>/dev/null || true; }
 
 MODEFILE="/tmp/ff-auto-wmode-w$SLOT"
 find_worker_window() {
@@ -39,8 +38,6 @@ if [ "$(cat "$MODEFILE" 2>/dev/null)" = "windowed-offscreen" ]; then
     to-screen)
       worker_alive || { echo "handoff: no live worker on w$SLOT"; exit 0; }
       # THE one notification: captcha detected, window spawned
-      notify "CAPTCHA — solve it in the Firefox window (worker $SLOT)" \
-        "The browser window is on your screen; it hides itself when done."
       WID=$(find_worker_window | head -1)
       if [ -n "$WID" ]; then
         DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool windowmove "$WID" 40 40 2>/dev/null
@@ -62,8 +59,6 @@ fi
 case "$DIR" in
   to-screen)
     worker_alive || { echo "handoff: no live worker on w$SLOT — nothing to hand off"; exit 0; }
-    notify "ff-auto: CAPTCHA needs you (worker $SLOT)" \
-      "A challenge page came up. A Firefox window is opening on your screen — solve it once, the automation returns to hiding afterwards."
     # shellcheck disable=SC2086  # START_URL is a single token or empty
     "$FF_HOME/bin/ff-auto-worker.sh" windowed "$SLOT" "" $URL || {
       notify "ff-auto: handoff FAILED" "worker w$SLOT relaunch on the real display failed — see $(slot_log "$SLOT")"

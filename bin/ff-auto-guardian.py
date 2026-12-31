@@ -102,15 +102,35 @@ def log(line):
         pass
 
 
+NOTIFY_LOCK = {}  # domain -> last notify epoch: ONE popup per captcha episode
+
+
 def notify(title, body):
+    """The ONLY desktop notification in the tool: one per captcha episode,
+    sent by the guardian right before the solve window appears (user policy:
+    nothing else may ever pop up)."""
     try:
         env = dict(os.environ)
         env["DISPLAY"] = NOTIFY_DISPLAY
-        subprocess.run(["notify-send", "-t", "15000", "-u", "critical", title, body],
+        subprocess.run(["notify-send", "-t", "0", "-u", "critical", title, body],
                        env=env, timeout=10,
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     except Exception as e:  # notifications are best-effort
         log(f"notify-send failed: {e}")
+
+
+def notify_captcha_once(domain, mode):
+    now = time.time()
+    if now - NOTIFY_LOCK.get(domain, 0) < 600:
+        return  # already notified for this captcha episode
+    NOTIFY_LOCK[domain] = now
+    if mode == "clean":
+        notify("CAPTCHA — solve it in the clean window",
+               f"{domain}: no automation is attached to this window. Solve (and press "
+               f"submit, if posting); the window closes itself and automation resumes.")
+    else:
+        notify("CAPTCHA — solve it in the Firefox window",
+               f"{domain}: the browser window is on your screen; it hides itself when done.")
 
 
 def config():
@@ -246,11 +266,13 @@ def handle_event(ev):
             # a port-detecting challenge (4chan/Turnstile class). Escalate to
             # the clean solve window: same profile, no debug ports, no driver.
             log(f"solve-window escalation for {domain} ({repeats} challenges)")
+            notify_captcha_once(domain, "clean")
             script = HERE / "ff-auto-solvewindow.sh"
             subprocess.Popen(["bash", str(script), url or f"https://{domain}", str(int(worker))],
                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                              start_new_session=True)
             return
+        notify_captcha_once(domain, "reveal")
         handoff("to-screen", int(worker), url)
     elif etype == "cleared":
         slot = ASSIGN.get(domain) or int(worker)
