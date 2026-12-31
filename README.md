@@ -109,7 +109,12 @@ per-feature tests, all green (measured 2026-12-30, Firefox 161):
 | trusted input | script events carry `isTrusted = false` | OS input: `isTrusted = true` |
 | sticky identity | fresh profile per run: returning marker lost | marker survives worker restarts |
 
-Run the suite yourself: [browser-automata-showcase](https://github.com/giuliocsr/browser-automata-showcase).
+The whole suite ships **inside this repository** — run it yourself:
+
+```bash
+./showcase/run-showcase.sh
+```
+
 Or start small with the built-in self-test after your first launch:
 
 ```bash

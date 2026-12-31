@@ -119,6 +119,13 @@ The pacing budget is union-merged across slots; assignments keep a domain's
 cookies warm on one worker. Throughput only — same IP, detection posture
 unchanged.
 
+## Prove it works (head-to-head suite)
+
+`./showcase/run-showcase.sh` runs the five vanilla-vs-browser-automata
+contrast tests documented in [showcase/README.md](../showcase/README.md) —
+same Firefox build both sides, exit non-zero if any advantage is not
+demonstrated.
+
 ## Troubleshooting
 
 | symptom | meaning / fix |

@@ -1,0 +1,18 @@
+<!DOCTYPE html><html><head><title>loopback probe</title></head><body>
+<h1 id="r">probing</h1>
+<script>
+// Classic bot-detection: pages probe loopback debug ports and distinguish
+// "connection refused" (no debugger) from "something answered". We use
+// no-cors fetches: a RESOLVING promise means a server answered (opaque
+// response); a REJECTION looks like nothing is listening.
+const ports = { svc8940: 8940, marionette2828: 2828, closed59999: 59999 };
+const out = {};
+Promise.all(Object.entries(ports).map(([name, port]) =>
+  fetch("http://127.0.0.1:" + port + "/", { mode: "no-cors", cache: "no-store" })
+    .then(() => { out[name] = "ANSWERED"; },
+          (e) => { out[name] = "refused"; })
+)).then(() => {
+  document.getElementById("r").textContent = JSON.stringify(out);
+});
+</script>
+</body></html>

@@ -1,0 +1,10 @@
+{"t1-stealth-webdriver": {"webdriver": "true", "_variant": "vanilla"}}
+{"t2-loopback-shield": {"svc8940": "ANSWERED", "marionette2828": "refused", "control": "refused", "_variant": "vanilla"}}
+{"t4-trusted-input": {"clickTrusted": false, "keyTrusted": false, "_variant": "vanilla"}}
+{"t3-pacing-tripwire": {"median_interval_s": 0.065, "gate_seen": false, "frozen": false, "_variant": "vanilla"}}
+{"t5-sticky-identity": {"returning": false, "_variant": "vanilla"}}
+{"t1-stealth-webdriver": {"webdriver": "false", "_variant": "automata"}}
+{"t2-loopback-shield": {"svc8940": "refused", "marionette2828": "refused", "control": "refused", "_variant": "automata"}}
+{"t4-trusted-input": {"clickTrusted": true, "keyTrusted": true, "_variant": "automata"}}
+{"t3-pacing-tripwire": {"median_interval_s": 2.105, "gate_seen": true, "frozen": true, "_variant": "automata"}}
+{"t5-sticky-identity": {"returning": true, "_variant": "automata"}}

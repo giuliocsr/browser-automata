@@ -1,0 +1,11 @@
+<!DOCTYPE html><html><head><title>input trust</title></head><body>
+<input id="q" style="font-size:24px;margin:120px" autocomplete="off">
+<h1 id="r">{"clickTrusted":null,"keyTrusted":null}</h1>
+<script>
+const st = { clickTrusted: null, keyTrusted: null };
+const q = document.getElementById("q");
+const r = document.getElementById("r");
+q.addEventListener("click", (e) => { st.clickTrusted = e.isTrusted; r.textContent = JSON.stringify(st); });
+q.addEventListener("keydown", (e) => { st.keyTrusted = e.isTrusted; r.textContent = JSON.stringify(st); });
+</script>
+</body></html>
