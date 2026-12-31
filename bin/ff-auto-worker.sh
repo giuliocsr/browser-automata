@@ -64,6 +64,12 @@ elif [ -f "$CLONE_DIR/user.js" ]; then
 fi
 ENVS=(MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1 MOZ_ALLOW_DOWNGRADE=1 GDK_BACKEND=x11)
 [ -n "$DISPLAY_SET" ] && ENVS+=("DISPLAY=$DISPLAY_SET")
+if [ "$MODE" = windowed ]; then
+  # the systemd user unit cannot reach the GPU: hardware WebGL context-loses
+  # in a loop (Cloudflare Turnstile then shows "stuck looping"). Force Mesa
+  # software GL so WebGL — and captcha challenges that rely on it — work.
+  ENVS+=(LIBGL_ALWAYS_SOFTWARE=1 MOZ_X11_EGL=0)
+fi
 if command -v systemd-run >/dev/null 2>&1 && systemctl --user is-system-running 2>/dev/null | grep -qE 'running|degraded|starting'; then
   SETENVS=()
   for e in "${ENVS[@]}"; do SETENVS+=("--setenv=$e"); done
@@ -108,6 +114,30 @@ fi
 # window must arrive ready-to-solve, never on a blank tab -------------------------
 if [ -n "$START_URL" ]; then
   timeout 60 python3 "$MCTL" --port "$MAR" navigate "$START_URL" 1 >/dev/null 2>&1 || true
+fi
+
+# --- reveal-based handoff support: a windowed worker can run HIDDEN by
+# parking its window offscreen; the handoff then just moves it into view —
+# no process restart, so the live page state (a mounted captcha, a filled
+# form) survives and the human takes over the EXACT session the driver had.
+MODEFILE="/tmp/ff-auto-wmode-w$SLOT"
+if [ "$MODE" = windowed ] && [ "${FF_OFFSCREEN:-0}" = 1 ]; then
+  echo "windowed-offscreen" > "$MODEFILE"
+  ( sleep 2; DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool search --class '[Ff]irefox' 2>/dev/null | while read -r wid; do
+      geo=$(DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool getwindowgeometry --shell "$wid" 2>/dev/null | grep -E '^(WIDTH|HEIGHT)' | tr '\n' ' ')
+      case "$geo" in *WIDTH=1280*) DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool windowmove "$wid" 2400 100 2>/dev/null ;; esac
+    done ) &
+elif [ -n "$MODE" ]; then
+  echo "$MODE" > "$MODEFILE"
+fi
+
+# --- surface the window when projected normally (user's own windows can
+# otherwise sit on top and hide the captcha the human must solve)
+if [ "$MODE" = windowed ] && [ "${FF_OFFSCREEN:-0}" != 1 ] && command -v xdotool >/dev/null 2>&1; then
+  ( sleep 2; DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool search --class '[Ff]irefox' 2>/dev/null | while read -r wid; do
+      geo=$(DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool getwindowgeometry --shell "$wid" 2>/dev/null | grep -E '^(WIDTH|HEIGHT)' | tr '\n' ' ')
+      case "$geo" in *WIDTH=1280*) DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool windowactivate "$wid" 2>/dev/null; DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool windowraise "$wid" 2>/dev/null ;; esac
+    done ) &
 fi
 
 rm -f "$MARKER"

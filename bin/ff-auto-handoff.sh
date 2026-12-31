@@ -22,6 +22,42 @@ MAR=$(slot_mar "$SLOT")
 worker_alive() { port_up "$MAR"; }
 notify() { DISPLAY="${NOTIFY_DISPLAY:-:0}" notify-send -t 30000 -u critical "$1" "$2" 2>/dev/null || true; }
 
+MODEFILE="/tmp/ff-auto-wmode-w$SLOT"
+find_worker_window() {
+  DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool search --class '[Ff]irefox' 2>/dev/null | while read -r wid; do
+    geo=$(DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool getwindowgeometry --shell "$wid" 2>/dev/null | grep -E '^(WIDTH|HEIGHT)' | tr '\n' ' ')
+    case "$geo" in *WIDTH=1280*) echo "$wid"; return;;
+    esac
+  done
+}
+
+if [ "$(cat "$MODEFILE" 2>/dev/null)" = "windowed-offscreen" ]; then
+  # SAME-SESSION handoff: the worker already runs windowed on the real
+  # display with its window parked offscreen. Reveal it — no restart, the
+  # live page state (mounted captcha, filled form) carries over untouched.
+  case "$DIR" in
+    to-screen)
+      worker_alive || { echo "handoff: no live worker on w$SLOT"; exit 0; }
+      notify "ff-auto: CAPTCHA needs you (worker $SLOT)" \
+        "Revealing the browser window — solve the challenge there; it will hide itself again."
+      WID=$(find_worker_window | head -1)
+      if [ -n "$WID" ]; then
+        DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool windowmove "$WID" 40 40 2>/dev/null
+        DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool windowactivate --sync "$WID" 2>/dev/null
+        DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool windowraise "$WID" 2>/dev/null
+        echo "revealed window $WID (same session, no restart)"
+      else
+        echo "handoff: worker window not found on the real display" >&2; exit 1
+      fi
+      exit 0 ;;
+    to-xvfb)
+      WID=$(find_worker_window | head -1)
+      [ -n "$WID" ] && DISPLAY="${FF_REAL_DISPLAY:-:0}" xdotool windowmove "$WID" 2400 100 2>/dev/null
+      echo "window parked offscreen again"
+      exit 0 ;;
+  esac
+fi
+
 case "$DIR" in
   to-screen)
     worker_alive || { echo "handoff: no live worker on w$SLOT — nothing to hand off"; exit 0; }
