@@ -37,6 +37,16 @@ your screen, you click once, and the AI continues from exactly where it
 stopped. Eighteen of the internet's most hostile websites — Walmart,
 Reddit, Ticketmaster, 4chan — and not one of them caught it.
 
+What ships is **not just a Claude Code skill**. It is a full harness: a
+real Firefox binary it downloads and version-matches to your install, a
+hot clone of your actual browser profile (cookies, logins, history,
+extensions), a fake in-memory monitor so the worker renders as a genuine
+window, a Firefox extension it injects on every launch, a local daemon
+that tracks every navigation and orchestrates captcha handoffs, and a
+humanized input layer that drives the mouse and keyboard at the OS level.
+The skill is just the last mile — the machinery underneath is the
+product.
+
 ```
 you:    "check my email and pull the Walmart order history"
 Claude: launches your twin → drives it via MCP → full telemetry on
