@@ -281,8 +281,10 @@ browser.runtime.onMessage.addListener((msg) => {
   if (msg.fftrip === "challenge") {
     st.wasChallenge = true;
     freeze(d, "challenge page", S.cfg.cooldown_challenge_hours, msg.url);
-  } else if (st.wasChallenge && st.frozenUntil > Date.now()) {
-    unfreeze(d); // a human solved it (handoff flow) or it cleared on its own
+  } else if (st.wasChallenge) {
+    // a human solved it (handoff flow) or it cleared on its own — works in
+    // observe mode too: wasChallenge is set by detection, not by freezing
+    unfreeze(d);
   }
   return undefined;
 });
