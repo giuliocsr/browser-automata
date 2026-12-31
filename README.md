@@ -2,46 +2,39 @@
 
 # browser-automata
 
-**Your real browser's twin, working for your AI.**
-
-The best browser automation you can get, and it proves it: five
-head-to-head tests ship in this repository, and the stock alternative
-fails every one of them.
-
-**If it saves you an hour, star it — it helps the next person find it.** ⭐
+**You automate your own accounts with the browser they already trust — and it proves it.**
 
 [![CI](https://github.com/giuliocsr/browser-automata/actions/workflows/ci.yml/badge.svg)](https://github.com/giuliocsr/browser-automata/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 [![Claude Code](https://img.shields.io/badge/Claude_Code-plugin-7C3aed?style=flat-square)](https://code.claude.com)
-[![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20WSL2%20%7C%20macOS-6ba11a?style=flat-square)](#platform-support)
-[![Firefox](https://img.shields.io/badge/engine-Firefox%20%C2%B7%20no%20CDP-ff7139?style=flat-square)](#about)
 
-**Free. Keyless. No cloud. No binaries to download by hand.**
-One command to install, one to launch.
+A Firefox worker for Claude Code. MIT, no cloud, no API keys.
 
 </div>
 
 ## About
 
-**Your browser. Your logins. Your AI driving it.**
+You want:
 
-Every other automation tool shows up at a website as a stranger with a
-fake passport. browser-automata sends **you**. It takes the Firefox you
-use every day — with all your cookies, logins, history and extensions —
-makes a copy, and lets Claude Code drive that copy. To the website, this
-is the same browser that has been visiting for months, because it is.
-**Nothing is faked. There is nothing to fake.** You spent years building
-trust with these sites; other tools throw that away and start from zero,
-then wonder why they get blocked.
+```
+"check my email and pull the Walmart order history"
+```
 
-The browser looks real, moves real, and behaves real. It opens pages in
-a **genuine window on a hidden screen**, so nothing about it screams
-"bot." It clicks and types the way a person does — the mouse travels in
-curved paths, typing has natural delays, sometimes a typo that gets
-corrected. When a site asks "are you human?", a window appears on your
-screen, you click once, and the AI keeps going from exactly where it
-stopped. **You never have to babysit it, and it never gets stuck.** It
-ended up on eighteen of the internet's most hostile websites — Walmart,
+Stock automation opens a fresh headless browser with no cookies, no
+history, no logins. It types like a machine and flags itself with
+`navigator.webdriver = true`. The site blocks it in thirty seconds.
+
+browser-automata clones the Firefox you actually use — cookies, logins,
+history, extensions, the trust you built over years — and lets Claude
+Code drive the copy. To the site, this is the same browser that has been
+visiting for months, because it is. Nothing is spoofed; there is nothing
+to spoof.
+
+The worker opens pages in a genuine window on a hidden screen, clicks
+with curved mouse paths, types with per-key delays and the occasional
+corrected typo. When a site asks "are you human?", a window appears on
+your screen, you click once, and the AI continues from exactly where it
+stopped. Eighteen of the internet's most hostile websites — Walmart,
 Reddit, Ticketmaster, 4chan — and not one of them caught it.
 
 ```
@@ -53,39 +46,35 @@ Claude: launches your twin → drives it via MCP → full telemetry on
 
 ## Install
 
-```bash
+```sh
 claude plugin install browser-automata --marketplace giuliocsr/browser-automata
 ```
 
-**One command. That is the whole install.** The tools land on Claude's
+Then in any session: ask Claude for the browsing. The tools land on its
 PATH, the [firefox-devtools
 MCP](https://github.com/mozilla/firefox-devtools-mcp) is registered, and
-a bundled skill teaches Claude the entire operating doctrine.
-
-Your **first launch** self-provisions everything else: the
-version-matched Firefox build (~100 MB, official Mozilla tarball) and a
-fake in-memory monitor. **No root. No config files. No API keys.**
+a bundled skill teaches it the whole operating doctrine. First launch
+self-provisions the rest — version-matched Firefox (~100 MB, official
+tarball) and a hidden monitor. No root, no config files, no API keys.
 
 You need a Firefox profile (snap/deb/flatpak/WSL, auto-detected) and
 Python 3. No Firefox? `--fresh-profile` bootstraps one, with a one-time
-**Import from Chrome** for your cookies, history and passwords. Not
-using Claude Code? `git clone` this repo and run
+Import from Chrome for cookies, history and passwords.
+
+Not on Claude Code? `git clone` this repo and run
 `bin/ff-auto-launch.sh`.
 
 ## Features
 
-| Feature | What it does |
+| Action | Result |
 |---|---|
-| Real identity | Your full Firefox profile, cloned. Cookies, logins, history, extensions. |
-| Real-window rendering | A windowed browser on a fake monitor. No headless tells. |
-| Bot-flag stealth | `navigator.webdriver` reads false. Pages cannot port-scan your loopback. |
-| Velocity telemetry + tripwires | Every page counted per domain; challenges and 403 walls detected and classified instantly. Never self-limits — sites decide. |
-| CAPTCHA handoff ladder | Detects the captcha, picks the right window: reveal for normal checks, a harness-free window for port-detecting ones (4chan class). Never auto-solves. |
-| Humanized input | Real OS input: curved paths, per-key delays, typos corrected. `isTrusted` true. |
-| Sticky daily identity | One clone reused all day. A returning browser, not a new twin. |
-| Multi-worker | Up to 4 twins, per-domain assignment, one shared budget. |
-| Deep inspection | `__baInspect()`: cross-origin iframe interiors. `__baCookies()`: HttpOnly cookies. Information no other tool can reach. |
-| One status command | `curl 127.0.0.1:2827/status` — counts, events, captcha playbook, handoff timeline. |
+| Run `ff-auto-launch.sh` | Your profile is cloned hot (while Firefox is open) and a worker starts as a **real window on a hidden monitor** — not headless. |
+| `navigator.webdriver` | Reads **false** in the page realm. Pages cannot port-scan your loopback either. |
+| Claude clicks and types | Real OS input: curved paths, per-key delays, occasional corrected typo. Sites checking `isTrusted` get `true`. |
+| A site challenges you | One window pops on your screen, you click once, the worker hides itself and continues. Normal checks (reCAPTCHA, hCaptcha, basic Turnstile) work this way; the few that smell a debugger (4chan class) get a harness-free window. |
+| Something gets blocked | You know instantly: every page counted per domain, challenges and 403 walls classified the moment they appear. The tool never self-limits — sites decide, it reports. |
+| You stop for the day | The same clone is reused tomorrow: a returning browser, not a new twin. Need throughput? `ff-auto-multi.sh up 4` — four twins, per-domain assignment. |
+| You need to see inside | `__baInspect()` reads cross-origin iframe interiors; `__baCookies()` reads HttpOnly cookies. `curl 127.0.0.1:2827/status` for counts, events and the handoff timeline. |
 
 ## How it compares
 
@@ -181,9 +170,6 @@ budget.
 
 # Meta
 
-giuliocsr — [github.com/giuliocsr](https://github.com/giuliocsr)
-
-MIT — see [LICENSE](LICENSE). Firefox is a trademark of the Mozilla
+giuliocsr — [MIT](LICENSE). Firefox is a trademark of the Mozilla
 Foundation; this project downloads unmodified official builds and is not
-affiliated with or endorsed by Mozilla. The comparison table above stands
-on real projects — go star them too.
+affiliated with or endorsed by Mozilla.
