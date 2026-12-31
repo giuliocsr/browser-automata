@@ -106,7 +106,25 @@ Camoucat is the right pick for fresh anonymous identities. This is the
 right pick for automating **yours**. How each project was scored:
 [docs/comparison.md](docs/comparison.md).
 
-## Prove it — run the tests
+## Proven with real websites
+
+Live-run results, Firefox 161, December 2026 — bot detectors, hostile
+sites, real sessions:
+
+| What we faced | What happened |
+|---|---|
+| **[bot.sannysoft.com](https://bot.sannysoft.com)** | **WebDriver: passed** (both rows). `navigator.webdriver` reads `false` in the page realm. |
+| **[CreepJS](https://abrahamjuliot.github.io/creepjs/)** | **"0% stealth"** — the spoof-detector found nothing to catch, because nothing is spoofed. |
+| **Loopback port-scan** (CreepJS class) | Every page→loopback request cancelled. Probers see a closed machine. |
+| **Cloudflare Turnstile** | Passes with the harness attached — verified on the official demo, token issued. |
+| **GitHub** | Logged in as the real account, hot-cloned while the user's Firefox was open. |
+| **Walmart search** | **76 real results, zero challenges** — the site that soft-blocked the old headless approach. |
+| **Reddit · Best Buy · Zillow · Yelp · Nike · Ticketmaster · Supreme · StockX · Instagram · Quora · Opensea** | **12 hostile majors in a row: zero blocks, zero challenges.** |
+| **DuckDuckGo** | Search driven entirely by humanized OS input — curved mouse, per-key typing, real Enter. |
+| **CNN** | 25 articles read at human pace; the budget tripwire fired exactly on spec. |
+| **4chan** | Cloudflare clearance passed via the human handoff; posting captcha solved in the harness-free window. The one site paranoid enough to smell the debugger — and the one the solve-window was built for. |
+
+## Test it yourself
 
 Every claim above carries a measurement. The repo ships a head-to-head
 suite: the **same Firefox build**, driven twice — as stock automation
@@ -126,24 +144,6 @@ Last measured run (Firefox 161, 2026-12-30) — [full details](tests/README.md):
 | tripwire detection | blind: no telemetry, no idea it was challenged | challenge detected, classified, event logged, handoff ready |
 | trusted input | script events `isTrusted = false` | OS input: `isTrusted = true` |
 | sticky identity | returning marker lost across restarts | marker survives |
-
-## Proven in the wild
-
-Live-run results, Firefox 161, December 2026 — bot detectors, hostile
-sites, real sessions:
-
-| What we faced | What happened |
-|---|---|
-| **[bot.sannysoft.com](https://bot.sannysoft.com)** | **WebDriver: passed** (both rows). `navigator.webdriver` reads `false` in the page realm. |
-| **[CreepJS](https://abrahamjuliot.github.io/creepjs/)** | **"0% stealth"** — the spoof-detector found nothing to catch, because nothing is spoofed. |
-| **Loopback port-scan** (CreepJS class) | Every page→loopback request cancelled. Probers see a closed machine. |
-| **Cloudflare Turnstile** | Passes with the harness attached — verified on the official demo, token issued. |
-| **GitHub** | Logged in as the real account, hot-cloned while the user's Firefox was open. |
-| **Walmart search** | **76 real results, zero challenges** — the site that soft-blocked the old headless approach. |
-| **Reddit · Best Buy · Zillow · Yelp · Nike · Ticketmaster · Supreme · StockX · Instagram · Quora · Opensea** | **12 hostile majors in a row: zero blocks, zero challenges.** |
-| **DuckDuckGo** | Search driven entirely by humanized OS input — curved mouse, per-key typing, real Enter. |
-| **CNN** | 25 articles read at human pace; the budget tripwire fired exactly on spec. |
-| **4chan** | Cloudflare clearance passed via the human handoff; posting captcha solved in the harness-free window. The one site paranoid enough to smell the debugger — and the one the solve-window was built for. |
 
 ## Platform support
 
@@ -176,14 +176,6 @@ solve usually clears the domain for days.
 **Multiple workers?** `ff-auto-multi.sh up 4` — four twins, one shared
 budget.
 
-## Acceptable use
-
-Automate **your own accounts**, on services you legitimately use. The
-tool never self-limits — that judgment is yours: back off at the first
-sign of a block, the tripwire telemetry will tell you. Never use this to
-misrepresent agency (bulk accounts, credential stuffing, fraud). Clones
-hold your complete browser identity; wipe them (`ff-auto-stop.sh
---wipe`) on shared machines.
 
 ---
 
