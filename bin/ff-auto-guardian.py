@@ -202,6 +202,9 @@ def handoff(direction, slot, url=""):
         st["last_to_xvfb"] = now
     script = HERE / "ff-auto-handoff.sh"
     log(f"handoff: {direction} slot {slot}" + (f" url={url}" if url else ""))
+    with LOCK:
+        EVENTS.append({"type": "handoff", "worker": slot, "domain": "", "reason": direction, "t": int(time.time() * 1000)})
+        del EVENTS[:-200]
     cmd = ["bash", str(script), direction, str(slot)]
     if url:
         cmd.append(url)

@@ -120,6 +120,26 @@ ff-auto-stop.sh               # stops everything; KEEPS today's clones (sticky d
 ff-auto-stop.sh --wipe        # also deletes the clones (they hold the user's full identity!)
 ```
 
+
+## Deep-inspection API (in every page, injected by the extension)
+
+Call these via MCP evaluate_script when you need MORE than the DOM:
+
+- `await window.__baInspect(selector?, depth?)` — DOM report from INSIDE
+  every iframe, including **cross-origin** ones (payment widgets, embedded
+  apps) that evaluate_script cannot reach. Returns one report per frame:
+  origin, URL, title, element tree, all form fields (name/type/value/
+  visibility), and links.
+- `await window.__baCookies(domain?)` — the full cookie jar including
+  **HttpOnly** cookies (invisible to all page JS). Use for auth-state
+  debugging: are we logged in, is the session token present/expiring.
+- Guardian events include `handoff` entries, so the timeline shows when a
+  captcha window opened/closed even while the MCP was disconnected.
+
+These are the only three things the tool knows that the MCP cannot see
+by itself; everything else is already covered by snapshots, evaluate,
+network and console tools.
+
 ## Standing rules
 
 - Never restart/attach the user's personal Firefox; the worker is separate.

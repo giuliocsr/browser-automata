@@ -28,3 +28,22 @@ try {
   // webRequest unavailable (unlikely in FF MV2) — content script patching in
   // stealth.js is the second line of defense.
 }
+
+// HttpOnly-cookie provider for inspector.js (__baCookies): the cookies API
+// sees cookies page JS never will. Only ever surfaces name/host/flags and a
+// truncated value — enough to debug auth state, never a full secret dump.
+try {
+  browser.runtime.onMessage.addListener((msg) => {
+    if (!msg || msg.baCookies === undefined) return undefined;
+    const dom = msg.baCookies || null;
+    const q = dom ? { domain: dom } : {};
+    return browser.cookies.getAll(q).then((all) =>
+      all.slice(0, 200).map((c) => ({
+        host: c.host || c.domain, name: c.name,
+        value: String(c.value || "").slice(0, 80),
+        httpOnly: !!c.httpOnly, secure: !!c.secure, session: !!c.session,
+        path: c.path || "/",
+        expiry: c.expirationDate ? new Date(c.expirationDate * 1000).toISOString() : null,
+      })));
+  });
+} catch (e) { /* cookies API unavailable */ }

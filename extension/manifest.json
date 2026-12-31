@@ -15,7 +15,8 @@
     "webRequestBlocking",
     "<all_urls>",
     "storage",
-    "notifications"
+    "notifications",
+    "cookies"
   ],
   "web_accessible_resources": [
     "gate.html"
@@ -42,6 +43,17 @@
       "run_at": "document_idle",
       "all_frames": false,
       "match_about_blank": false
+    },
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "js": [
+        "inspector.js"
+      ],
+      "run_at": "document_idle",
+      "all_frames": true,
+      "match_about_blank": true
     }
   ]
 }
