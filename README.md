@@ -4,20 +4,11 @@
 
 **Your real browser's twin, working for your AI.**
 
-The best browser automation you can get, and it proves it: five
-head-to-head tests ship in this repository, and the stock alternative
-fails every one of them.
-
-**If it saves you an hour, star it — it helps the next person find it.** ⭐
-
 [![CI](https://github.com/giuliocsr/browser-automata/actions/workflows/ci.yml/badge.svg)](https://github.com/giuliocsr/browser-automata/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 [![Claude Code](https://img.shields.io/badge/Claude_Code-plugin-7C3aed?style=flat-square)](https://code.claude.com)
-[![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20WSL2%20%7C%20macOS-6ba11a?style=flat-square)](#platform-support)
-[![Firefox](https://img.shields.io/badge/engine-Firefox%20%C2%B7%20no%20CDP-ff7139?style=flat-square)](#about)
 
 **Free. Keyless. No cloud. No binaries to download by hand.**
-One command to install, one to launch.
 
 </div>
 
@@ -72,20 +63,16 @@ Python 3. No Firefox? `--fresh-profile` bootstraps one, with a one-time
 using Claude Code? `git clone` this repo and run
 `bin/ff-auto-launch.sh`.
 
-## Features
+## What it does
 
-| Feature | What it does |
+| Action | Result |
 |---|---|
-| Real identity | Your full Firefox profile, cloned. Cookies, logins, history, extensions. |
-| Real-window rendering | A windowed browser on a fake monitor. No headless tells. |
-| Bot-flag stealth | `navigator.webdriver` reads false. Pages cannot port-scan your loopback. |
-| Velocity telemetry + tripwires | Every page counted per domain; challenges and 403 walls detected and classified instantly. Never self-limits — sites decide. |
-| CAPTCHA handoff ladder | Detects the captcha, picks the right window: reveal for normal checks, a harness-free window for port-detecting ones (4chan class). Never auto-solves. |
-| Humanized input | Real OS input: curved paths, per-key delays, typos corrected. `isTrusted` true. |
-| Sticky daily identity | One clone reused all day. A returning browser, not a new twin. |
-| Multi-worker | Up to 4 twins, per-domain assignment, one shared budget. |
-| Deep inspection | `__baInspect()`: cross-origin iframe interiors. `__baCookies()`: HttpOnly cookies. Information no other tool can reach. |
-| One status command | `curl 127.0.0.1:2827/status` — counts, events, captcha playbook, handoff timeline. |
+| Run `ff-auto-launch.sh` | Your Firefox profile is cloned (cookies, logins, history, extensions — hot, while your Firefox is open) and a worker starts as a **real window on a hidden monitor**. Not headless. |
+| Ask Claude for the browsing | It drives the worker via MCP: navigate, click, fill, read. `navigator.webdriver` reads **false**; pages cannot port-scan your loopback. |
+| A site challenges you | A window pops on your screen, you click once, the worker hides itself and continues. Normal checks (reCAPTCHA, hCaptcha, basic Turnstile) work this way; the few that smell a debugger (4chan class) get a **harness-free window** — same profile, zero automation attached. |
+| Claude clicks and types | Real OS input: mouse travels in curved paths, typing has per-key delays, sometimes a typo that gets corrected. Sites checking `isTrusted` get `true`. |
+| You want to know what happened | `curl 127.0.0.1:2827/status` — every page counted, every challenge classified, the handoff timeline. Plus `__baInspect()` for cross-origin iframe interiors and `__baCookies()` for HttpOnly cookies: information no other tool surface can reach. |
+| You stop for the day | The same clone is reused tomorrow. A returning browser, not a new twin. Need throughput? `ff-auto-multi.sh up 4` — four twins, per-domain assignment. |
 
 ## How it compares
 
@@ -149,8 +136,8 @@ Last measured run (Firefox 161, 2026-12-30) — [full details](tests/README.md):
 
 | | Linux | WSL2 | macOS |
 |---|---|---|---|
-| identity clone · stealth · pacing · tripwires · handoff | ✅ | ✅ (Windows profiles too) | ✅ |
-| hidden real-window rendering (Xvfb) | ✅ | ✅ | windowed fallback |
+| everything else | ✅ | ✅ (Windows profiles too) | ✅ |
+| hidden real-window rendering | ✅ | ✅ | windowed fallback |
 | humanized OS input | ✅ | ✅ | planned |
 
 Docs: [architecture](docs/architecture.md) · [operations manual](docs/operations.md) ·
@@ -177,13 +164,30 @@ solve usually clears the domain for days.
 budget.
 
 
----
+## Honest limits
 
-# Meta
+- The cloned profile carries your complete browser identity. It lives under
+  your data directory only — wipe it with `ff-auto-stop.sh --wipe`, or by
+  uninstalling the plugin.
+- One site class (4chan-grade Turnstile) detects the debugger ports themselves;
+  for those, the human solves in a harness-free window and presses submit.
+  Every other captcha passes through the revealed window with automation
+  attached.
+- WebGL on the hidden monitor reports a software renderer (Xvfb has no GPU).
+  CreepJS's only signal — one soft heuristic at 33% — traces to this.
+- macOS gets everything except the hidden-monitor rendering and humanized
+  input; those need Linux or WSL2.
 
-giuliocsr — [github.com/giuliocsr](https://github.com/giuliocsr)
+## Repo layout
 
-MIT — see [LICENSE](LICENSE). Firefox is a trademark of the Mozilla
-Foundation; this project downloads unmodified official builds and is not
-affiliated with or endorsed by Mozilla. The comparison table above stands
-on real projects — go star them too.
+```
+bin/               launcher, multi-worker, guardian, humanize, solve window, mctl
+extension/         stealth + pacing + tripwire + deep inspection (MV2)
+skills/            the Claude skill: full operating doctrine
+tests/             head-to-head suite: stock vs browser-automata, 5 contrasts
+docs/              architecture, operations manual, landscape comparison
+```
+
+## Meta
+
+giuliocsr — [MIT](LICENSE)
