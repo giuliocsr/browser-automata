@@ -98,11 +98,19 @@ do not apply there.
 
 ### CAPTCHA handoff
 
-When a challenge trips, the affected worker relaunches itself **visible on
-your screen** and a desktop notification appears. Solve it by hand, once —
-when the page clears, the worker hides itself again automatically. Nothing is
+When a challenge trips, the affected worker makes itself **visible on your
+screen** and a desktop notification appears. Solve it by hand, once — when
+the page clears, the worker hides itself again automatically. Nothing is
 ever auto-solved. If a handoff misfires: `ff-auto-worker.sh xvfb 1` puts
 worker 1 back, or `curl -X POST -d '{"slot":1}' .../handoff-back`.
+
+Preferred (same-session) variant: run the worker `FF_OFFSCREEN=1
+ff-auto-worker.sh windowed 1` — windowed on the real display but parked
+offscreen. The handoff then just moves the window into view: no restart,
+the live page state (mounted captcha, filled form) carries over, and the
+human takes over the exact session the driver had. Sites that gate their
+captcha on a real user gesture still need `ff-humanize.py` for the
+button press.
 
 ## Multiple workers
 
@@ -138,6 +146,7 @@ demonstrated.
 | `FF-AUTO GATE` everywhere for a domain you own | false positive or a real block — read the gate JSON, then unfreeze via curl if certain |
 | Xvfb won't start | see `/tmp/ff-auto-xvfb.log`; provisioning needs apt + network once |
 | Firefox download 404 | your platform dir name differs — set `FF_PLATFORM` (see ensure-build error text) |
+| Turnstile captcha "stuck looping" | WebGL context-loss loop when the worker runs windowed under the systemd user unit on the real display (stable on Xvfb) — open issue; classic captchas (reCAPTCHA v2) are unaffected |
 
 ## Logs
 
