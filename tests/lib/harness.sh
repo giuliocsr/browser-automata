@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # shellcheck shell=bash
 # shellcheck disable=SC2034  # several vars here are consumed by the sourcing tests
-# harness.sh — shared machinery for the showcase tests. Sourced, not run.
+# harness.sh — shared machinery for the head-to-head tests. Sourced, not run.
 #
 # Two contenders, same everything else:
 #   VANILLA : the same Firefox build, --headless, a throwaway temp profile,
@@ -15,10 +15,10 @@
 # and the gate applies to it exactly like a real site.
 set -u
 
-# anchor on the harness file ITSELF (it always lives in <showcase>/lib/) —
+# anchor on the harness file ITSELF (it always lives in <repo>/tests/lib/) —
 # deriving from the sourcing script breaks when sourced from the repo root
-SHOWCASE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PAGES="$SHOWCASE/pages"
+TESTS="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PAGES="$TESTS/pages"
 PORT=8931
 # two origins, same server:
 #  - ORIGIN_PACED (localtest.me): NOT on the pacing whitelist -> the gate
@@ -36,7 +36,7 @@ BA_HOME="${BA_HOME:-}"
 if [ ! -x "$BA_HOME/bin/ff-auto-launch.sh" ]; then
   # the showcase lives in <repo>/showcase, so the repo root is one level up;
   # fall back to a sibling checkout or the canonical home for standalone runs
-  for cand in "$(dirname "$SHOWCASE")" "$PWD/../browser-automata" "$HOME/projects/browser-automata"; do
+  for cand in "$(dirname "$TESTS")" "$PWD/../browser-automata" "$HOME/projects/browser-automata"; do
     [ -x "$cand/bin/ff-auto-launch.sh" ] && BA_HOME="$cand" && break
   done
 fi
@@ -83,7 +83,7 @@ site_start() {
       > /tmp/ba-showcase-svc.log 2>&1 < /dev/null &
   fi
   if site_up; then return 0; fi
-  setsid python3 "$SHOWCASE/lib/server.py" "$PAGES" "$PORT" \
+  setsid python3 "$TESTS/lib/server.py" "$PAGES" "$PORT" \
     > /tmp/ba-showcase-server.log 2>&1 < /dev/null &
   SERVER_PID=$!
   for _ in $(seq 1 20); do site_up && return 0; sleep 0.5; done

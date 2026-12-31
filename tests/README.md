@@ -1,4 +1,4 @@
-# showcase — vanilla automation vs browser-automata, head to head
+# tests — vanilla automation vs browser-automata, head to head
 
 Five automated, per-feature comparisons. Each one runs the **same Firefox
 build, driven over raw Marionette**, twice:
@@ -15,13 +15,13 @@ The suite exits non-zero if any row fails to demonstrate the advantage.
 ## Run it
 
 ```bash
-./showcase/run-showcase.sh     # ~6-10 min (two full worker lifecycles per side)
+./tests/run-showcase.sh     # ~6-10 min (two full worker lifecycles per side)
 ```
 Part of this repository — no extra checkout needed (override with `BA_HOME`
 for a standalone copy). Requires the Firefox profile browser-automata
 clones. Everything
 else (test site, decoy loopback service, vanilla workers) is self-provisioned
-on loopback. Raw per-test JSON lands in `results/showcase.json`.
+on loopback. Raw per-test JSON lands in `results/head-to-head.json`.
 
 ## The board (measured 2026-12-30, Firefox 161, same machine, same build)
 
@@ -76,5 +76,5 @@ lib/harness.sh           locate browser-automata; site/decoy/vanilla/automata li
 lib/server.py            the local test site (paced pages, challenge page, markers)
 pages/                   detector pages (webdriver check, loopback probe, input trust)
 tests/t1..t5             one self-contained contrast test per feature
-results/showcase.json    raw per-side results of the last run
+results/head-to-head.json    raw per-side results of the last run
 ```

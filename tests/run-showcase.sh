@@ -10,12 +10,12 @@
 # "vanilla EXPOSED/LOST ... automata PROTECTED/KEPT ...". A row where
 # automata does NOT win fails the showcase (exit 1).
 set -u
-SHOWCASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+TESTS="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=/dev/null
-source "$SHOWCASE/lib/harness.sh"
+source "$TESTS/lib/harness.sh"
 
-OUT="$SHOWCASE/results/showcase.json"
-mkdir -p "$SHOWCASE/results"
+OUT="$TESTS/results/head-to-head.json"
+mkdir -p "$TESTS/results"
 : > "$OUT"
 
 phase() {  # <vanilla|automata> <test...>
@@ -25,7 +25,7 @@ phase() {  # <vanilla|automata> <test...>
   echo "------------------------------------------------------------------"
   for t in "$@"; do
     name=$(basename "$t" .sh)
-    line=$(bash "$SHOWCASE/tests/$t" "$variant" 2>/tmp/ba-showcase-test.err | grep '^RESULT ')
+    line=$(bash "$TESTS/tests/$t" "$variant" 2>/tmp/ba-showcase-test.err | grep '^RESULT ')
     payload="${line#RESULT }"
     if [ -z "$payload" ]; then
       payload="{\"error\":\"no result\"}"
@@ -128,7 +128,7 @@ for name in ORDER:
         fails += 1
 print()
 if fails:
-    print(f"SHOWCASE: {fails} row(s) did not demonstrate the advantage — investigate results/showcase.json")
+    print(f"SHOWCASE: {fails} row(s) did not demonstrate the advantage — investigate results/head-to-head.json")
     sys.exit(1)
 print("SHOWCASE: every feature demonstrates vanilla failing where browser-automata succeeds.")
 PYT

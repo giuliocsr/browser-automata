@@ -121,8 +121,8 @@ unchanged.
 
 ## Prove it works (head-to-head suite)
 
-`./showcase/run-showcase.sh` runs the five vanilla-vs-browser-automata
-contrast tests documented in [showcase/README.md](../showcase/README.md) —
+`./tests/run-showcase.sh` runs the five vanilla-vs-browser-automata
+contrast tests documented in [tests/README.md](../tests/README.md) —
 same Firefox build both sides, exit non-zero if any advantage is not
 demonstrated.
 
