@@ -53,12 +53,32 @@ while [ $# -gt 0 ]; do
 done
 
 MCTL="$FF_HOME/bin/mctl.py"
-CLONE_DIR="$FF_CLONES/w1"
-META="$CLONE_DIR/.ff-auto-meta"
 STICKY_HOURS="${FF_STICKY_HOURS:-24}"
-LOG=$(slot_log 1)
-WATCHDOG_PIDFILE=/tmp/ff-auto-watchdog-w1.pid
+
+# --- auto-slot: each Claude session gets its own worker (clone, ports,
+# display). Slot 1 keeps the historical defaults so a single-session setup
+# is indistinguishable from before; concurrent sessions get w2, w3, w4.
+# Override with FF_SLOT=N to pin a specific slot.
+find_free_slot() {
+  local s
+  for s in 1 2 3 4; do
+    port_up "$(slot_mar $s)" || { echo "$s"; return; }
+  done
+  echo 1  # all ports busy — reuse slot 1 (the caller will kill and relaunch)
+}
+SLOT="${FF_SLOT:-$(find_free_slot)}"
+CLONE_DIR=$(slot_clone "$SLOT")
+META="$CLONE_DIR/.ff-auto-meta"
+LOG=$(slot_log "$SLOT")
+WATCHDOG_PIDFILE=/tmp/ff-auto-watchdog-w$SLOT.pid
+MAR=$(slot_mar "$SLOT")
 mkdir -p "$FF_DATA" "$FF_CLONES" "$FF_BUILD_ROOT"
+
+if [ "$SLOT" != 1 ]; then
+  echo "(concurrent session detected: using slot $SLOT — marionette :$MAR, own clone $CLONE_DIR)"
+  # per-slot MCP registration hint (the plugin's default .mcp.json covers slot 1)
+  echo "  to connect the MCP: npx @mozilla/firefox-devtools-mcp --connect-existing --marionettePort $MAR"
+fi
 
 # --- macOS guard: no X server -> real-window mode becomes windowed ------------
 if [ "$FF_OS" = Darwin ] && [ "$MODE" = xvfb ]; then
@@ -263,17 +283,17 @@ fi
 
 # --- 7. launch worker + stealth + window geometry ---------------------------------
 echo "[2/4] launching worker (mode=$MODE)..."
-"$FF_HOME/bin/ff-auto-worker.sh" "$MODE" 1
+"$FF_HOME/bin/ff-auto-worker.sh" "$MODE" "$SLOT"
 rc=$?
 if [ "$rc" != 0 ]; then
   [ "$rc" = 3 ] && exit 3
   exit 2
 fi
-echo "      marionette on :2828, BiDi on :9222"
+echo "      marionette on :$MAR, BiDi on :$(slot_bidi "$SLOT")"
 
 # --- 8. health probe: stealth + pacing self-test -----------------------------------
 echo "[3/4] health probe (navigate + page-realm webdriver + pacing gate)..."
-HEALTH=$(timeout 120 python3 "$MCTL" health 2>/dev/null)
+HEALTH=$(timeout 120 python3 "$MCTL" --port "$MAR" health 2>/dev/null)
 if [ -n "$HEALTH" ]; then
   echo "$HEALTH" | sed 's/^/      /'
   echo "$HEALTH" | grep -q '^stealth: PASS' || echo "      WARN: stealth check did not pass — investigate $LOG"
@@ -286,7 +306,7 @@ fi
 # systemd unit records the exact exit signal:
 #   journalctl --user -u ff-auto-worker
 if [ "$WATCHDOG" = 1 ]; then
-  setsid bash "$FF_HOME/bin/ff-auto-watchdog.sh" "$MODE" 1 \
+  setsid bash "$FF_HOME/bin/ff-auto-watchdog.sh" "$MODE" "$SLOT" \
     < /dev/null >> "$LOG" 2>&1 &
   sleep 1
   if [ -f "$WATCHDOG_PIDFILE" ] && kill -0 "$(cat "$WATCHDOG_PIDFILE")" 2>/dev/null; then

@@ -39,6 +39,14 @@ attach anything to the user's personal browser.
 ```bash
 ff-auto-launch.sh            # profile auto-detected; Xvfb real-window mode
 ```
+
+**Concurrent sessions:** the launcher auto-detects free slots. If another
+Claude session already holds a worker, yours gets the next slot automatically
+(own clone, own ports: w2 = marionette 2838, w3 = 2848, w4 = 2858). The
+launch output tells you which slot you got and which `--marionettePort` to
+pass to the firefox-devtools MCP. Pin a slot with `FF_SLOT=N` if needed.
+Stop only your own slot: `ff-auto-worker.sh xvfd <your-slot>` replaces it,
+or `ff-auto-multi.sh down` stops all.
 - Requires the user's Firefox profile (snap/deb/flatpak/WSL auto-detected).
   No profile yet? `ff-auto-launch.sh --fresh-profile` (visible session to log
   in / import from Chrome) — then a normal launch.
