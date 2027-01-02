@@ -10,6 +10,8 @@
 
 A Firefox worker for Claude Code. MIT, no cloud, no API keys.
 
+**If it saves you an hour, star it — it helps the next person find it.** ⭐
+
 </div>
 
 ## About
