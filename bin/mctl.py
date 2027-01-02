@@ -26,28 +26,65 @@ MAR_PORT = 2828
 
 
 def _detect_session_port():
-    """Find this Claude session's port via its controlling TTY. The launcher
-    binds the slot to the terminal device (e.g. /dev/pts/8); every subprocess
-    of the same Claude Code session shares that TTY, so this is stable across
-    all Bash tool invocations. Fully programmatic: no shared mutable files,
-    no race conditions, no AI judgment needed.
+    """Find this Claude session's port. Resolution order:
+    1. FF_AUTO_SESSION_ID env var (set by the MCP wrapper or caller)
+    2. The controlling TTY (works for interactive terminals)
+    3. Scan /tmp/ff-auto-sessions for any env_* or pid_* key whose port
+       is alive (best-effort for headless Claude Code Bash tool calls)
+    4. Default 2828 (slot 1)
     """
     import os
     session_dir = "/tmp/ff-auto-sessions"
+
+    # 1. env var — most reliable for MCP-launched processes
+    env_id = os.environ.get("FF_AUTO_SESSION_ID")
+    if env_id:
+        port_file = os.path.join(session_dir, f"env_{env_id}.port")
+        try:
+            with open(port_file) as f:
+                port = int(f.read().strip())
+                if port in (2828, 2838, 2848, 2858):
+                    return port
+        except (OSError, ValueError):
+            pass
+
+    # 2. controlling TTY
     try:
-        tty_path = os.ttyname(0)  # stdin's controlling terminal
+        tty_path = os.ttyname(0)
+        key = tty_path.replace("/", "_")
+        port_file = os.path.join(session_dir, f"{key}.port")
+        try:
+            with open(port_file) as f:
+                port = int(f.read().strip())
+                if port in (2828, 2838, 2848, 2858):
+                    return port
+        except (OSError, ValueError):
+            pass
     except OSError:
-        return 2828  # no TTY (piped/cron): default to slot 1
-    key = tty_path.replace("/", "_")
-    port_file = os.path.join(session_dir, f"{key}.port")
-    try:
-        with open(port_file) as f:
-            port = int(f.read().strip())
-            if port in (2828, 2838, 2848, 2858):
-                return port
-    except (OSError, ValueError):
-        pass
+        pass  # headless: no TTY
+
+    # 3. scan for alive ports (headless Claude Code)
+    import socket as _sock
+    for pf in _valid_ports():
+        try:
+            with _sock.create_connection(("127.0.0.1", pf), timeout=0.3):
+                # prefer the most recently written session file for this port
+                for name in sorted(os.listdir(session_dir), reverse=True):
+                    if not name.endswith(".port"):
+                        continue
+                    try:
+                        with open(os.path.join(session_dir, name)) as f:
+                            if int(f.read().strip()) == pf:
+                                return pf
+                    except (OSError, ValueError):
+                        pass
+        except OSError:
+            pass
     return 2828
+
+
+def _valid_ports():
+    return (2828, 2838, 2848, 2858)
 
 
 MAR_PORT = _detect_session_port()

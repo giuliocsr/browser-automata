@@ -59,12 +59,41 @@ STICKY_HOURS="${FF_STICKY_HOURS:-24}"
 # display). Slot 1 keeps the historical defaults so a single-session setup
 # is indistinguishable from before; concurrent sessions get w2, w3, w4.
 # Override with FF_SLOT=N to pin a specific slot.
+#
+# Session key resolution (most-specific first, BEFORE slot selection so
+# find_free_slot can read the previous slot):
+#   1. FF_AUTO_SESSION_ID env var (set by the MCP wrapper or the caller)
+#   2. The controlling TTY (works for interactive terminals only)
+#   3. A unique per-invocation key (prevents shared-state collisions)
+# GNU tty prints "not a tty" to STDOUT when headless — we check content.
+SESSION_TTY=""
+if [ -n "${FF_AUTO_SESSION_ID:-}" ]; then
+  SESSION_TTY="env_${FF_AUTO_SESSION_ID}"
+else
+  _TTY_RAW=$(tty 2>/dev/null)
+  case "$_TTY_RAW" in
+    /dev/*) SESSION_TTY=$(echo "$_TTY_RAW" | tr '/' '_') ;;
+    *) SESSION_TTY="" ;;
+  esac
+fi
+[ -z "$SESSION_TTY" ] && SESSION_TTY="pid_$$"
+SESSION_DIR="/tmp/ff-auto-sessions"
+mkdir -p "$SESSION_DIR"
+
 find_free_slot() {
-  local s
+  local s prev
+  # prefer this session's previous slot (keeps the sticky clone warm)
+  if [ -f "$SESSION_DIR/$SESSION_TTY.slot" ]; then
+    prev=$(cat "$SESSION_DIR/$SESSION_TTY.slot" 2>/dev/null)
+    if [ -n "$prev" ] && [ "$prev" -ge 1 ] && [ "$prev" -le 4 ]; then
+      echo "$prev"
+      return
+    fi
+  fi
   for s in 1 2 3 4; do
     port_up "$(slot_mar $s)" || { echo "$s"; return; }
   done
-  echo 1  # all ports busy — reuse slot 1 (the caller will kill and relaunch)
+  echo 1  # all ports busy — reuse slot 1
 }
 SLOT="${FF_SLOT:-$(find_free_slot)}"
 CLONE_DIR=$(slot_clone "$SLOT")
@@ -74,18 +103,19 @@ WATCHDOG_PIDFILE=/tmp/ff-auto-watchdog-w$SLOT.pid
 MAR=$(slot_mar "$SLOT")
 mkdir -p "$FF_DATA" "$FF_CLONES" "$FF_BUILD_ROOT"
 
-# Session key = the controlling TTY: every subprocess of the same Claude
-# Code session (launcher, mctl, MCP wrapper) shares the same terminal,
-# so this is the stable identifier across all Bash tool invocations.
-SESSION_TTY=$(tty 2>/dev/null | tr '/' '_')
-[ -z "$SESSION_TTY" ] && SESSION_TTY="notty_$$"
-SESSION_DIR="/tmp/ff-auto-sessions"
-mkdir -p "$SESSION_DIR"
+# reap zombie MCP processes that hold a session on our port
+for pid in $(pgrep -f "firefox-devtools-mcp.*connect-existing" 2>/dev/null); do
+  if ss -tnp 2>/dev/null | grep ":$MAR " | grep -q "pid=$pid,"; then
+    kill "$pid" 2>/dev/null
+    echo "(reaped zombie MCP process $pid holding :$MAR)"
+  fi
+done
+
 echo "$MAR" > "$SESSION_DIR/$SESSION_TTY.port"
 echo "$SLOT" > "$SESSION_DIR/$SESSION_TTY.slot"
 
 if [ "$SLOT" != 1 ]; then
-  echo "(concurrent session detected: slot $SLOT — marionette :$MAR, clone $CLONE_DIR, tty $(tty 2>/dev/null || 'none'))"
+  echo "(concurrent session detected: slot $SLOT — marionette :$MAR, clone $CLONE_DIR, tty $(tty 2>/dev/null || echo none))"
 fi
 
 # --- macOS guard: no X server -> real-window mode becomes windowed ------------
@@ -324,7 +354,13 @@ if [ "$WATCHDOG" = 1 ]; then
   fi
 fi
 
-echo "[4/4] done. Worker ready:"
+# BUG 7 fix: verify the worker is still alive 5s after "ready"
+sleep 5
+if ! port_up "$MAR"; then
+  echo "[4/4] WARNING: worker died within 5s of launch — check $(slot_log "$SLOT")" >&2
+else
+  echo "[4/4] done. Worker ready (verified alive after 5s):"
+fi
 echo "      mode    : $MODE (humanized input: ff-humanize.py --help)"
 echo "      profile : $CLONE_DIR  (sticky for $(clone_age_h)h; ff-auto-stop.sh keeps it, --wipe deletes)"
 echo "      pacing  : enforced in-extension; tripwires freeze domains (curl 127.0.0.1:2827/status)"
