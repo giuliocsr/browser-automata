@@ -282,7 +282,7 @@ curl -sf http://127.0.0.1:2827/noop >/dev/null 2>&1 \
 
 # --- 6. display: Xvfb real-window rendering (default mode) ------------------------
 if [ "$MODE" = xvfb ]; then
-  if ! "$FF_HOME/bin/ff-auto-display.sh" start 1; then
+  if ! "$FF_HOME/bin/ff-auto-display.sh" start "$SLOT"; then
     echo "      WARN: Xvfb unavailable — falling back to HEADLESS (headless tells are back!)" >&2
     MODE=headless
   fi
