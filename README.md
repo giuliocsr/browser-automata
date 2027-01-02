@@ -14,45 +14,18 @@ A Firefox worker for Claude Code. MIT, no cloud, no API keys.
 
 ## About
 
-You want:
+browser-automata clones the Firefox you actually use — **cookies, logins,
+history, extensions** — and lets **Claude Code** drive that copy. To the
+site, this is the same browser that has been visiting for months, because
+it is. **Nothing is spoofed.**
 
-```
-"check my email and pull the Walmart order history"
-```
-
-Stock automation opens a fresh headless browser with no cookies, no
-history, no logins. It types like a machine and flags itself with
-`navigator.webdriver = true`. The site blocks it in thirty seconds.
-
-browser-automata clones the Firefox you actually use — cookies, logins,
-history, extensions, the trust you built over years — and lets Claude
-Code drive the copy. To the site, this is the same browser that has been
-visiting for months, because it is. Nothing is spoofed; there is nothing
-to spoof.
-
-The worker opens pages in a genuine window on a hidden screen, clicks
-with curved mouse paths, types with per-key delays and the occasional
-corrected typo. When a site asks "are you human?", a window appears on
-your screen, you click once, and the AI continues from exactly where it
-stopped. Eighteen of the internet's most hostile websites — Walmart,
-Reddit, Ticketmaster, 4chan — and not one of them caught it.
-
-What ships is **not just a Claude Code skill**. It is a full harness: a
-real Firefox binary it downloads and version-matches to your install, a
-hot clone of your actual browser profile (cookies, logins, history,
-extensions), a fake in-memory monitor so the worker renders as a genuine
-window, a Firefox extension it injects on every launch, a local daemon
-that tracks every navigation and orchestrates captcha handoffs, and a
-humanized input layer that drives the mouse and keyboard at the OS level.
-The skill is just the last mile — the machinery underneath is the
-product.
-
-```
-you:    "check my email and pull the Walmart order history"
-Claude: launches your twin → drives it via MCP → full telemetry on
-        → challenge appears → the worker shows itself on your screen, you
-          solve it once by hand → automation continues, hidden again
-```
+It is a full harness, not just a skill: **real Firefox binary**, **hot
+profile clone**, **hidden in-memory monitor** (genuine windowed rendering,
+never headless), **stealth extension**, **telemetry daemon**,
+**humanized OS-level input** (curved mouse paths, per-key typing delays,
+corrected typos), **captcha handoff** (a window pops on your screen when
+needed, you click once, the AI continues). Tested on **18 real hostile
+websites** — Walmart, Reddit, Ticketmaster, 4chan — with **zero blocks**.
 
 ## Install
 
