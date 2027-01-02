@@ -40,13 +40,26 @@ attach anything to the user's personal browser.
 ff-auto-launch.sh            # profile auto-detected; Xvfb real-window mode
 ```
 
-**Concurrent sessions:** the launcher auto-detects free slots. If another
-Claude session already holds a worker, yours gets the next slot automatically
-(own clone, own ports: w2 = marionette 2838, w3 = 2848, w4 = 2858). The
-launch output tells you which slot you got and which `--marionettePort` to
-pass to the firefox-devtools MCP. Pin a slot with `FF_SLOT=N` if needed.
-Stop only your own slot: `ff-auto-worker.sh xvfd <your-slot>` replaces it,
-or `ff-auto-multi.sh down` stops all.
+**Concurrent sessions — CRITICAL, read this before launching:**
+
+The launcher auto-detects free slots: if another Claude session already
+holds slot 1, yours gets slot 2 (own clone, own ports, own Xvfb display).
+**But the firefox-devtools MCP defaults to port 2828 (slot 1)** — if
+another session is running, YOUR MCP will connect to THEIR worker and
+steal their marionette session (and vice versa). This is the #1 source
+of "EOF: worker connection lost" and mysterious session drops.
+
+**Rules for concurrent sessions:**
+1. Run `ff-auto-launch.sh` — note the slot number and port it gives you
+2. For ALL `mctl.py` calls: pass `--port <your-port>` (or rely on the
+   auto-detected port from `/tmp/ff-auto-my-port`, which the launcher
+   wrote for you)
+3. For MCP: if you are NOT on slot 1, do NOT use the default
+   firefox-devtools MCP — use mctl exclusively, or start a session-scoped
+   MCP instance with `--marionettePort <your-port>`
+4. Pin a slot with `FF_SLOT=N` if you need a specific one
+5. Stop only your own slot: `ff-auto-worker.sh xvfb <your-slot>` replaces
+   it; `ff-auto-multi.sh down` stops ALL slots (only if you own them all)
 - Requires the user's Firefox profile (snap/deb/flatpak/WSL auto-detected).
   No profile yet? `ff-auto-launch.sh --fresh-profile` (visible session to log
   in / import from Chrome) — then a normal launch.

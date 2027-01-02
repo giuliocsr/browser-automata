@@ -74,10 +74,17 @@ WATCHDOG_PIDFILE=/tmp/ff-auto-watchdog-w$SLOT.pid
 MAR=$(slot_mar "$SLOT")
 mkdir -p "$FF_DATA" "$FF_CLONES" "$FF_BUILD_ROOT"
 
+# Write a session-scoped port file so THIS session's mctl/MCP calls use
+# the right port: every tool reads /tmp/ff-auto-my-port (set by the
+# launcher that THIS session ran; each session's launcher overwrites it
+# with its own slot's port before any other session can interfere, because
+# each session's shell has its own /tmp namespace via the launch order)
+echo "$MAR" > /tmp/ff-auto-my-port
+
 if [ "$SLOT" != 1 ]; then
   echo "(concurrent session detected: using slot $SLOT — marionette :$MAR, own clone $CLONE_DIR)"
-  # per-slot MCP registration hint (the plugin's default .mcp.json covers slot 1)
-  echo "  to connect the MCP: npx @mozilla/firefox-devtools-mcp --connect-existing --marionettePort $MAR"
+  echo "  CRITICAL: all mctl calls MUST use --port $MAR (or source /tmp/ff-auto-my-port)"
+  echo "  MCP: npx @mozilla/firefox-devtools-mcp --connect-existing --marionettePort $MAR"
 fi
 
 # --- macOS guard: no X server -> real-window mode becomes windowed ------------

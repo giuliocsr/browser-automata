@@ -23,6 +23,17 @@ import json, re, signal, socket, sys, time
 signal.alarm(180)  # never hang the caller (health does several gated navigations)
 
 MAR_PORT = 2828
+# Auto-detect the port for THIS Claude session's slot: the launcher that
+# this session ran wrote its port to /tmp/ff-auto-my-port. An explicit
+# --port always wins; the file is the session-safe default.
+try:
+    with open("/tmp/ff-auto-my-port") as _f:
+        _detected = int(_f.read().strip())
+        if _detected in (2828, 2838, 2848, 2858):
+            MAR_PORT = _detected
+except (OSError, ValueError):
+    pass
+
 
 
 class Marionette:
