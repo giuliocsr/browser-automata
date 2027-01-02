@@ -74,17 +74,18 @@ WATCHDOG_PIDFILE=/tmp/ff-auto-watchdog-w$SLOT.pid
 MAR=$(slot_mar "$SLOT")
 mkdir -p "$FF_DATA" "$FF_CLONES" "$FF_BUILD_ROOT"
 
-# Write a session-scoped port file so THIS session's mctl/MCP calls use
-# the right port: every tool reads /tmp/ff-auto-my-port (set by the
-# launcher that THIS session ran; each session's launcher overwrites it
-# with its own slot's port before any other session can interfere, because
-# each session's shell has its own /tmp namespace via the launch order)
-echo "$MAR" > /tmp/ff-auto-my-port
+# Session key = the controlling TTY: every subprocess of the same Claude
+# Code session (launcher, mctl, MCP wrapper) shares the same terminal,
+# so this is the stable identifier across all Bash tool invocations.
+SESSION_TTY=$(tty 2>/dev/null | tr '/' '_')
+[ -z "$SESSION_TTY" ] && SESSION_TTY="notty_$$"
+SESSION_DIR="/tmp/ff-auto-sessions"
+mkdir -p "$SESSION_DIR"
+echo "$MAR" > "$SESSION_DIR/$SESSION_TTY.port"
+echo "$SLOT" > "$SESSION_DIR/$SESSION_TTY.slot"
 
 if [ "$SLOT" != 1 ]; then
-  echo "(concurrent session detected: using slot $SLOT — marionette :$MAR, own clone $CLONE_DIR)"
-  echo "  CRITICAL: all mctl calls MUST use --port $MAR (or source /tmp/ff-auto-my-port)"
-  echo "  MCP: npx @mozilla/firefox-devtools-mcp --connect-existing --marionettePort $MAR"
+  echo "(concurrent session detected: slot $SLOT — marionette :$MAR, clone $CLONE_DIR, tty $(tty 2>/dev/null || 'none'))"
 fi
 
 # --- macOS guard: no X server -> real-window mode becomes windowed ------------

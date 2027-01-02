@@ -59,7 +59,7 @@ Not on Claude Code? `git clone` this repo and run
 | A site challenges you | One window pops on your screen, you click once, the worker hides itself and continues. Normal checks (reCAPTCHA, hCaptcha, basic Turnstile) work this way; the few that smell a debugger (4chan class) get a harness-free window. |
 | Something gets blocked | You know instantly: every page counted per domain, challenges and 403 walls classified the moment they appear. The tool never self-limits — sites decide, it reports. |
 | You stop for the day | The same clone is reused tomorrow: a returning browser, not a new twin. |
-| Another Claude session starts | It automatically gets its own worker (own clone, ports, display) — up to 4 concurrent sessions with no conflicts. Need manual control? `ff-auto-multi.sh up 4` — four twins, per-domain assignment. |
+| Another Claude session starts | Each gets its own worker automatically (own clone, ports, display) — up to 4 concurrent sessions, fully programmatic isolation via TTY-locked port routing. `mctl` and the MCP connect to YOUR worker, never another session's. |
 | You need to see inside | `__baInspect()` reads cross-origin iframe interiors; `__baCookies()` reads HttpOnly cookies. `curl 127.0.0.1:2827/status` for counts, events and the handoff timeline. |
 
 ## How it compares
